@@ -19,7 +19,7 @@ create table if not exists expeditions_seen (
   primary key (person, expedition)
 );
 
--- feedings: verfütterte Früchte. Früchte-XP zählen nicht in monster_xp, die App rechnet sie dazu (Bremse in expeditions.ts).
+-- feedings: verfütterte Früchte. Früchte-XP zählen nicht in monster_xp, die App rechnet sie dazu.
 create table if not exists feedings (
   id uuid primary key default gen_random_uuid(),
   monster text not null,

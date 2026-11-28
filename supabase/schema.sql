@@ -134,7 +134,7 @@ create table expeditions_seen (
   primary key (person, expedition)
 );
 
--- Verfütterte Früchte. Früchte-XP zählen nicht in monster_xp, die App rechnet sie dazu (Bremse in src/expeditions.ts).
+-- Verfütterte Früchte. Früchte-XP zählen nicht in monster_xp, die App rechnet sie dazu.
 create table feedings (
   id uuid primary key default gen_random_uuid(),
   monster text not null,
