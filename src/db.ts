@@ -31,9 +31,8 @@ export type OneOff = { id: string; name: string; created_at: string }
 export type Snapshot = {
   tasks: Task[]
   lastDone: Record<string, Date>
-  // XP mit Früchten; cleanXp ohne Früchte, nur für die Bremse (src/expeditions.ts).
+  // XP mit Früchten.
   monsterXp: Record<string, number>
-  cleanXp: Record<string, number>
   today: Completion[]
   picks: Pick[]
   seen: Seen[]
@@ -141,14 +140,12 @@ export async function load(todayStart: Date, week: string, prev: Done[] | null):
   for (const r of check<{ monster: string; person: Person; tasks: number }[]>(stats)) {
     tasksDone[r.monster] = { ...tasksDone[r.monster], [r.person]: r.tasks }
   }
-  const cleanXp: Record<string, number> = Object.fromEntries(check<{ monster: string; xp: number }[]>(xp).map((r) => [r.monster, r.xp]))
-  const monsterXp = { ...cleanXp }
+  const monsterXp: Record<string, number> = Object.fromEntries(check<{ monster: string; xp: number }[]>(xp).map((r) => [r.monster, r.xp]))
   for (const [m, n] of Object.entries(fruitXp(feedings))) monsterXp[m] = (monsterXp[m] ?? 0) + n
   return {
     tasks: check(tasks),
     lastDone: Object.fromEntries(check<{ task_id: string; last_done_at: string }[]>(last).map((r) => [r.task_id, new Date(r.last_done_at)])),
     monsterXp,
-    cleanXp,
     today: check(today),
     picks: check(picks),
     seen,

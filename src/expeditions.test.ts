@@ -151,7 +151,7 @@ describe('Expeditionen', () => {
     expect(expeditionPoints(exps, LATER)).toBe(1)
   })
 
-  it('bremst Früchte beim höchsten Level aus Putz-XP', () => {
+  it('bremst Früchte beim höchsten Level aller Monster', () => {
     const cap = fruitCap(lv({ 1: 12, 2: 8 }))
     expect(cap).toBe(12)
     expect(canFeed(xpForLevel(13) - 21, 'apfel', cap)).toBe(true)
