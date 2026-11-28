@@ -567,9 +567,9 @@ function Basket({ snap, monsters, now, onBack, onFeed }: { snap: Snapshot; monst
   useBack(onBack)
   const fruits = basket(snap.expeditions, snap.feedings, now)
   const [fruit, setFruit] = useState<Fruit>(() => FRUIT_ORDER.find((f) => fruits[f] > 0) ?? 'beere')
-  const cap = fruitCap(snap.cleanXp)
-  const capMonster = monsters.find((m) => levelFor(snap.cleanXp[m.id] ?? 0) === cap)
   const xp = snap.monsterXp
+  const cap = fruitCap(xp)
+  const capMonster = monsters.find((m) => levelFor(xp[m.id] ?? 0) === cap)
   const list = [...monsters].sort((a, b) => (xp[a.id] ?? 0) - (xp[b.id] ?? 0))
   const refs = useRef<Record<string, HTMLSpanElement | null>>({})
   const [floats, setFloats] = useState<{ key: number; id: string; text: ReactNode }[]>([])
@@ -609,7 +609,7 @@ function Basket({ snap, monsters, now, onBack, onFeed }: { snap: Snapshot; monst
         ))}
       </div>
       <div className="note">
-        Grenze: <b>Level {cap}</b>, das höchste Level aus Putz-XP{capMonster ? ` (${capMonster.stages[stageFor(capMonster, cap)]})` : ''}. Früchte heben kein Monster darüber.
+        Grenze: <b>Level {cap}</b>, das höchste Level eurer Monster{capMonster ? ` (${capMonster.stages[stageFor(capMonster, cap)]})` : ''}. Früchte heben kein Monster darüber.
       </div>
       {list.map((m) => {
         const now = xp[m.id] ?? 0

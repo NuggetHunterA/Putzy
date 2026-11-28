@@ -1,6 +1,6 @@
 // Expeditionen: Monster, die gerade nicht Wochenmonster sind, ziehen als Trupp in ein Gebiet und bringen Beute mit.
 // Das Ergebnis wird beim Start gewürfelt (fest aus der Expeditions-id) und gespeichert, damit beide dasselbe sehen.
-// Früchte-XP zählen wie andere XP, nur die Bremse rechnet mit Putz-XP allein (Konzept: expeditionen.md).
+// Früchte-XP zählen wie andere XP, auch für die Bremse (Konzept: expeditionen.md).
 import type { Pick } from './db'
 import { chance, type Egg } from './eggs'
 import { addDays } from './streak'
@@ -242,8 +242,8 @@ export function fruitXp(feedings: Feeding[]) {
   return xp
 }
 
-// Bremse: höchstes Level aus Putz-XP allein. Eine Frucht darf ein Monster höchstens bis dahin heben.
-export const fruitCap = (cleanXp: Record<string, number>) => Math.max(1, ...Object.values(cleanXp).map(levelFor))
+// Bremse: höchstes Level aller Monster, Früchte-XP mitgezählt. Eine Frucht darf ein Monster höchstens bis dahin heben.
+export const fruitCap = (monsterXp: Record<string, number>) => Math.max(1, ...Object.values(monsterXp).map(levelFor))
 export const canFeed = (xp: number, fruit: Fruit, cap: number) => levelFor(xp + FRUITS[fruit].xp) <= cap
 
 // Heimkehr, die diese Person noch nicht gesehen hat, älteste zuerst.
