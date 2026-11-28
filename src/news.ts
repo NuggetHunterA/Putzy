@@ -37,6 +37,7 @@ export const NEWS: News[] = [
   { id: 32, title: 'Level in der Pedia-Liste', text: 'In der Listenansicht des Pedia steht jetzt bei jedem entdeckten Monster das Level. Der Ring ums Bild füllt sich mit den XP bis zum nächsten Level.' },
   { id: 33, title: 'Arena: Leveln lohnt sich immer', text: 'Die Arenaleiter wachsen jetzt langsamer mit euren stärksten Monstern mit als bisher. Jedes Level, das euer Team gewinnt, macht einen Sieg also wahrscheinlicher.' },
   { id: 34, title: 'Früchte-Grenze zählt alle XP', text: 'Die Grenze im Fruchtkorb richtet sich jetzt nach dem höchsten Level eurer Monster, auch wenn es aus Früchten kommt. Gefüttert wird weiterhin nur bis zu diesem Level.' },
+  { id: 35, title: 'Entwicklung nicht mehr aus Versehen weg', text: 'Ein einfacher Tipp überspringt die Entwicklung und die Level-30-Szene nicht mehr. Zum Überspringen haltet ihr den Bildschirm eine Sekunde gedrückt, ist die Szene fertig, schließt wie bisher ein Tipp.' },
 ]
 
 export const LATEST_NEWS = Math.max(0, ...NEWS.map((n) => n.id))
