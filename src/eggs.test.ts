@@ -57,6 +57,7 @@ describe('Eier', () => {
     expect(dueEventEgg('halloween', [...full, egg('26')])).toBeNull()
     expect(dueEventEgg('erntedank', full)).toBe('38')
     expect(dueEventEgg('hochzeitstag', full)).toBe('41')
+    expect(dueEventEgg('advent', full)).toBe('44')
     expect(dueEventEgg('ostern', full)).toBeNull()
     expect(dueEventEgg(null, full)).toBeNull()
     expect(eggCost('26')).toBe(10)
