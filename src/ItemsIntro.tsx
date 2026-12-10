@@ -21,7 +21,7 @@ const PAGES: Page[] = [
     shots: ['/items/intro-kampf.webp'],
     points: [
       ['📊', <><b>5 Werte</b>: LP, Angriff, Abwehr, Tempo und Krit.</>],
-      ['💥', <>Ist die Leiste voll, <b>tippt ihr die Spezialattacke</b> an. Oder ihr lasst Auto kämpfen.</>],
+      ['💥', <>Ist der Energie-Ring voll, kommt beim nächsten Zug die <b>Spezialattacke</b>.</>],
       ['🛡️', <>Vorne steckt mehr ein, hinten ist sicherer. <b>Typen-Vorteile</b> bleiben.</>],
     ],
   },
