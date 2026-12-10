@@ -10,7 +10,8 @@ import { chance } from './eggs'
 // Node-Umgebung ohne Node-Typen im App-Build.
 const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env
 
-const XP: Record<string, number> = { '6': 1874, '5': 1551, '10': 1381, '3': 1220, '7': 1139, '2': 1056, '9': 929, '11': 711, '1': 698, '26': 332, '8': 315, '4': 120, '12': 90 }
+const BASE_XP: Record<string, number> = { '6': 1874, '5': 1551, '10': 1381, '3': 1220, '7': 1139, '2': 1056, '9': 929, '11': 711, '1': 698, '26': 332, '8': 315, '4': 120, '12': 90 }
+const XP = BASE_XP
 const OURS = MONSTERS.filter((m) => XP[m.id] !== undefined)
 const WEEKS_SO_FAR = 7.7
 
@@ -49,6 +50,8 @@ describe.skipIf(!env.SIM)('Balancing', () => {
   setVar(Number(env.VAR ?? 0.3))
   it('Arena: alt gegen neu', () => {
     const foeMult = Number(env.FOE ?? 0.97)
+    // UP=7 hebt jedes Monster um 7 Level (höchstens 30).
+    const XP = env.UP ? Object.fromEntries(OURS.map((m) => [m.id, xpForLevel(Math.min(30, levelFor(BASE_XP[m.id]) + Number(env.UP)))])) : BASE_XP
     const normal = LEADERS.filter((l) => !l.special && OURS.filter((m) => l.elements.includes(m.element)).length >= 2)
     const rows: string[] = []
     let old = 0, n = 0
@@ -59,7 +62,7 @@ describe.skipIf(!env.SIM)('Balancing', () => {
         const team = bestTeam(OURS, XP, foes, foes.length).map((m) => fighterOf(m, XP))
         const potion = (['schild', 'kraft', 'leben', 'element'] as Potion[])[w % 4]
         old += +simulate(`${l.id}${w}`, team, foes, potion, true).won
-        for (const g of Object.keys(nw) as Gear[]) nw[g] += +fight(`${l.id}${w}${g}`, teamUnits(team, g), foeUnits(foes, g, Number(env.K ?? 1)), { ...POTION[potion](true), foeMult }).won
+        for (const g of Object.keys(nw) as Gear[]) nw[g] += +fight(`${l.id}${w}${g}`, teamUnits(team, g), foeUnits(foes, g, Number(env.K ?? 1)), { ...POTION[potion](true), foeMult: foes.length > 3 ? Number(env.FOE4 ?? 0.93) : foeMult }).won
         n++
       }
     rows.push(`Arena voll vorbereitet (3 Trainings, Meistertrank), ${n} Kämpfe, Gegner-Faktor ${foeMult}`)
