@@ -234,3 +234,11 @@
 .tile-adventure .tt { align-items: flex-end; }
 .tile-adventure .ts { color: var(--paper); text-shadow: 1px 1px 0 var(--ink); }
 .tile-adventure img.fig { position: absolute; left: 4px; bottom: 6px; height: 66px; width: auto; filter: drop-shadow(2px 3px 0 rgba(27, 21, 48, .35)); }
+.bt-chip {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink, #1d1b33);
+  font-weight: 800;
+  font-size: 14px;
+  padding: 6px 14px;
+  border-radius: 999px;
+}

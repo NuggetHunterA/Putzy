@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Adventure } from './Adventure'
 import { Arena } from './Arena'
 import { BattleScene } from './Battle'
-import { foeUnit, runBattle, teamUnit, type Battle } from './battle'
+import { arenaFoes, arenaOptions, foeUnit, runBattle, teamUnit, type Battle } from './battle'
 import { ChestScene } from './ChestScene'
 import { ITEMS_ON } from './features'
 import { TASK_CHEST, inventory, missingPart, rollExpeditionItems, winChest, type Chest, type Slot } from './items'
@@ -14,7 +14,7 @@ import { foeMultOf, isGuardian, isOpen as towerOpen, runToday, topFloor } from '
 import { ArenaLeaders } from './ArenaLeaders'
 import { ArenaFightScene, ArenaHints, BrewScene } from './ArenaScenes'
 import './arena.css'
-import { ARENA_START, FULL_WIN_POINTS, anchorOf, homecomingFinds, hintsFor, jokerAccount, leaderById, rollWeek, simulate, weekState, fighterOf, type ArenaFight, type Ctx, type Hint, type Ingredient } from './arena'
+import { ARENA_START, FULL_WIN_POINTS, MAX_JOKERS, anchorOf, homecomingFinds, hintsFor, jokerAccount, leaderById, rollWeek, simulate, weekState, fighterOf, type ArenaFight, type Ctx, type Hint, type Ingredient } from './arena'
 import { Celebration, type Cel } from './Celebration'
 import { TeamBar, type Team } from './TeamBar'
 import { Evolution } from './Evolution'
@@ -27,7 +27,7 @@ import { Legend } from './Legend'
 import { eventBonus, eventFor, eventStart } from './events'
 import { EventIntro } from './EventIntro'
 import './events.css'
-import { brewPotion, complete, connect, readCache, saveCache, markArenaSeen, saveArenaWeek, startArenaFight, spendJoker, markBossFightSeen, startBossFight, deleteOneOff, deleteTask, feed, findEgg, hatchEgg, load, markHomecomingSeen, markNews, markSeen, markStampSeen, pickMonster, recallExpedition, saveOneOff, saveStamps, saveTask, saveWeeks, setInterval as saveInterval, startExpedition, subscribe, undo, unlock, equip, unequip, saveCraft, saveChests, openChest, saveBattle, startTowerRun, type Completion, type Done, type OneOff, type Snapshot, type Task, openOneOffs } from './db'
+import { brewPotion, complete, connect, readCache, saveCache, markArenaSeen, saveArenaWeek, startArenaFight, spendJoker, markBossFightSeen, startBossFight, deleteOneOff, deleteTask, feed, findEgg, hatchEgg, load, markHomecomingSeen, markNews, markSeen, markStampSeen, pickMonster, recallExpedition, saveOneOff, saveStamps, saveTask, saveWeeks, setInterval as saveInterval, startExpedition, subscribe, undo, unlock, equip, unequip, saveCraft, saveChests, openChest, saveBattle, loadBattle, startTowerRun, type Completion, type Done, type OneOff, type Snapshot, type Task, openOneOffs } from './db'
 import { account, chance, dueEventEgg, EVENT_EGGS, nextEggScene, rollEgg, type Egg } from './eggs'
 import { EggScene, type Scene } from './EggScene'
 import { Expeditions } from './Expeditions'
@@ -117,7 +117,7 @@ export default function App() {
   const [fightShown, setFightShown] = useState<Fight | null>(null)
   const closeFight = useCallback(() => setFightShown(null), [])
   // Arena-Kampf oder Brauen, das gerade gezeigt wird (eigenes oder von der anderen Person), und Hinweise beim Abhaken.
-  const [arenaShown, setArenaShown] = useState<{ fight: ArenaFight } | { brew: string } | null>(null)
+  const [arenaShown, setArenaShown] = useState<{ fight: ArenaFight; battle?: Battle | 'laden' } | { brew: string } | null>(null)
   const closeArena = useCallback(() => setArenaShown(null), [])
   // Kampf 2.0 (Arena, Boss, Turm), der gerade läuft, und Truhe, die gerade aufgeht.
   const [battleShown, setBattleShown] = useState<{ battle: Battle; foeTitle: string; teamTitle: string; scene?: string } | null>(null)
@@ -269,7 +269,8 @@ export default function App() {
   useEffect(() => {
     if (!arenaNext || !person || intro || secret || eggShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown || battleShown || chestShown) return
     setSnap((s) => s && { ...s, arenaSeen: [...s.arenaSeen, { person, ref: arenaNext }] })
-    setArenaShown(arenaFightNext ? { fight: arenaFightNext } : { brew: arenaBrewNext!.week_start })
+    if (arenaFightNext) showArenaFight(arenaFightNext)
+    else setArenaShown({ brew: arenaBrewNext!.week_start })
     markArenaSeen(person, arenaNext).catch(() => setError('Das hat nicht geklappt. Ich lade neu.')).finally(refresh)
   }, [arenaNext, person, intro, secret, eggShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, battleShown, chestShown, refresh])
 
@@ -605,24 +606,43 @@ export default function App() {
   }
 
   // Arena-Kampf: Teams, Trank und Ergebnis jetzt festhalten. Hat dieses Handy schon gekämpft, gilt der erste Kampf.
-  const onArenaFight = (team: Monster[]) => {
+  // Kampf 2.0: Ergebnis aus dem neuen Kampf, Aufstellung extra gespeichert (gleiche id), bei Sieg eine Truhe:
+  // klein, bei vollem Joker-Konto groß.
+  const onArenaFight = (picks: LineupPick[]) => {
     if (!arenaWeek || !arena) return
     const id = crypto.randomUUID()
+    const team = picks.map((p) => monsterById(p.id))
     const fighters = team.map((m) => fighterOf(m, snap.monsterXp))
     const potion = arena.brew ? arenaWeek.recipe.potion : null
     const master = !!arena.brew?.master
-    const f: ArenaFight = { id, week_start: week, person, team: fighters, foes: arena.foes, potion, master, won: simulate(id, fighters, arena.foes, potion, master).won, started_at: new Date().toISOString() }
+    const units = picks.map((p) => teamUnit(monsterById(p.id), snap.monsterXp, snap.gear, inv, p.row))
+    const battle: Battle | undefined = ITEMS_ON ? { id, kind: 'arena', team: units, foes: arenaFoes(arena.foes, units), options: arenaOptions(potion, master, arena.foes.length) } : undefined
+    const won = battle ? runBattle(battle).won : simulate(id, fighters, arena.foes, potion, master).won
+    const f: ArenaFight = { id, week_start: week, person, team: fighters, foes: arena.foes, potion, master, won, started_at: new Date().toISOString() }
+    const ref = `arena:${id}`
+    const kind = jokers.balance >= MAX_JOKERS ? 'gross' : 'klein'
+    const loot = battle && won ? [{ id: crypto.randomUUID(), ref, kind, items: winChest(ref, kind, snap.chests, inv.found, units.some((u) => (u.sets.glueckspilz ?? 0) >= 2)), person } as const] : []
     setSnap({ ...snap, arenaFights: [...snap.arenaFights, f], arenaSeen: [...snap.arenaSeen, { person, ref: id }] })
-    setArenaShown({ fight: f })
+    setArenaShown({ fight: f, battle })
     run(
       startArenaFight(f).then(
-        () => markArenaSeen(person, id),
+        () => Promise.all([markArenaSeen(person, id), battle && saveBattle(battle).then(() => newChests(loot))]),
         (e) => {
           setArenaShown(null)
           if (e?.code === '23505') return setError('Du hast diese Woche schon gekämpft.')
           throw e
         },
       ),
+    )
+  }
+
+  // Nachspielen: Kämpfe mit gespeicherter Aufstellung im neuen Kampf, ältere wie bisher.
+  const showArenaFight = (fight: ArenaFight) => {
+    if (!ITEMS_ON) return setArenaShown({ fight })
+    setArenaShown({ fight, battle: 'laden' })
+    loadBattle(fight.id).then(
+      (b) => setArenaShown((x) => (x && 'fight' in x && x.fight.id === fight.id ? { fight, battle: b ?? undefined } : x)),
+      () => setArenaShown((x) => (x && 'fight' in x && x.fight.id === fight.id ? { fight } : x)),
     )
   }
 
@@ -780,7 +800,7 @@ export default function App() {
         ) : view === 'tower' ? (
           <Tower person={person} monsters={monsters} monsterXp={snap.monsterXp} away={away} runs={snap.towerRuns} now={now} onBack={back} onFight={onTowerFight} />
         ) : view === 'arena' && arenaWeek && arenaCtx && arena ? (
-          <Arena snap={snap} person={person} monsters={monsters} now={now} week={arenaWeek} ctx={arenaCtx} s={arena} jokers={jokers.balance} onBack={back} onFight={onArenaFight} onBrew={onBrew} onReplay={(f) => setArenaShown({ fight: f })} />
+          <Arena snap={snap} person={person} monsters={monsters} now={now} week={arenaWeek} ctx={arenaCtx} s={arena} jokers={jokers.balance} onBack={back} onFight={onArenaFight} onBrew={onBrew} onReplay={showArenaFight} />
         ) : view === 'leaders' ? (
           <ArenaLeaders snap={snap} monsters={monsters} onBack={() => setView('pedia')} />
         ) : view === 'pedia' ? (
@@ -853,7 +873,17 @@ export default function App() {
       {homeShown && <Homecoming exp={homeShown} person={person} monsterXp={snap.monsterXp} ingredient={ingredientOf(homeShown)} onDone={closeHome} />}
       {departure && <Departure exp={departure} monsterXp={snap.monsterXp} onDone={closeDeparture} />}
       {fightShown && <BossFight fight={fightShown} monsterXp={snap.monsterXp} bank={bank} onDone={closeFight} />}
-      {arenaShown && 'fight' in arenaShown && (
+      {arenaShown && 'fight' in arenaShown && arenaShown.battle && arenaShown.battle !== 'laden' && (
+        <BattleScene
+          battle={arenaShown.battle}
+          foeTitle={leaderById(snap.arenaWeeks.find((w) => w.week_start === arenaShown.fight.week_start)!.leader).name}
+          teamTitle={PEOPLE[arenaShown.fight.person]}
+          scene="/arena/arena-hintergrund.webp"
+          result={(won) => (won ? <span className="bt-chip">{jokers.lost.includes(arenaShown.fight.id) ? `Joker-Konto voll: +${FULL_WIN_POINTS} Streak-Punkte` : '+1 Joker'}</span> : null)}
+          onDone={closeArena}
+        />
+      )}
+      {arenaShown && 'fight' in arenaShown && !arenaShown.battle && (
         <ArenaFightScene
           fight={arenaShown.fight}
           leader={leaderById(snap.arenaWeeks.find((w) => w.week_start === arenaShown.fight.week_start)!.leader)}
