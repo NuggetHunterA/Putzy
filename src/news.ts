@@ -37,6 +37,8 @@ export const NEWS: News[] = [
   { id: 32, title: 'Level in der Pedia-Liste', text: 'In der Listenansicht des Pedia steht jetzt bei jedem entdeckten Monster das Level. Der Ring ums Bild füllt sich mit den XP bis zum nächsten Level.' },
   { id: 33, title: 'Arena: Leveln lohnt sich immer', text: 'Die Arenaleiter wachsen jetzt langsamer mit euren stärksten Monstern mit als bisher. Jedes Level, das euer Team gewinnt, macht einen Sieg also wahrscheinlicher.' },
   { id: 34, title: 'Früchte-Grenze zählt alle XP', text: 'Die Grenze im Fruchtkorb richtet sich jetzt nach dem höchsten Level eurer Monster, auch wenn es aus Früchten kommt. Gefüttert wird weiterhin nur bis zu diesem Level.' },
+  { id: 35, title: 'Items, Kampf 2.0 und Schmutz-Turm', text: 'Eure Monster tragen jetzt Werkzeug, Hut und Anhänger aus Truhen. Arena und Bosse kämpfen im neuen Kampf mit Aufstellung und Spezialattacke, und unter Abenteuer wartet der Schmutz-Turm mit 50 Etagen.' },
+  { id: 36, title: 'Truhen bei Aufgaben', text: 'Erledigte Aufgaben bringen manchmal eine kleine Truhe: kleine Aufgaben selten, große öfter. Einmalige Aufgaben zählen nicht.' },
 ]
 
 export const LATEST_NEWS = Math.max(0, ...NEWS.map((n) => n.id))

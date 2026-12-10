@@ -3,6 +3,7 @@ import { Adventure } from './Adventure'
 import { Arena } from './Arena'
 import { BattleScene } from './Battle'
 import { arenaFoes, arenaOptions, bossUnit, estimate, foeUnit, runBattle, teamUnit, type Battle } from './battle'
+import { ItemsIntro } from './ItemsIntro'
 import { ChestScene } from './ChestScene'
 import { ITEMS_ON } from './features'
 import { TASK_CHEST, inventory, missingPart, rollExpeditionItems, trophyOf, winChest, type Chest, type Slot } from './items'
@@ -286,7 +287,9 @@ export default function App() {
   }, [loaded, refresh])
 
   // Truhen: eigene, noch nicht geöffnete nacheinander zeigen und sofort als geöffnet merken.
-  const chestNext = loaded && person && !reveal ? loaded.chests.find((c) => c.person === person && !c.opened_at) : undefined
+  // Einführung der Items: solange die Person keine Start-Truhe hat. Bis dahin warten alle anderen Truhen.
+  const startChestMissing = ITEMS_ON && !!loaded && !!person && !loaded.chests.some((c) => c.ref === `start:${person}`)
+  const chestNext = loaded && person && !reveal && !startChestMissing ? loaded.chests.find((c) => c.person === person && !c.opened_at) : undefined
   useEffect(() => {
     if (!chestNext || !person || intro || secret || eggShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown || battleShown || chestShown) return
     const at = new Date().toISOString()
@@ -436,7 +439,8 @@ export default function App() {
   const bank = konto.total
   const boss = bossState(now, snap.done, snap.bossFights)
   // Die Box kommt erst auf der Startseite, wenn Monsterwahl, Freischaltungen und Entwicklungen durch sind.
-  const news = myPick && view === 'home' && !intro && !reveal && !secret && !eggScene && !eggShown && !next && !stampNext && !stampShown && !legendNext && !legend && !evo && !cel && !attacking && !homeShown && !departure && !fightNext && !fightShown && !arenaNext && !arenaShown && !battleShown && !chestShown && !chestNext ? unread(newsSeen) : []
+  const itemsIntro = startChestMissing && myPick && view === 'home' && !intro && !reveal && !secret && !eggScene && !eggShown && !next && !stampNext && !stampShown && !legendNext && !legend && !evo && !cel && !attacking && !homeShown && !departure && !fightNext && !fightShown && !arenaNext && !arenaShown && !battleShown && !chestShown
+  const news = myPick && view === 'home' && !intro && !reveal && !secret && !eggScene && !eggShown && !next && !stampNext && !stampShown && !legendNext && !legend && !evo && !cel && !attacking && !homeShown && !departure && !fightNext && !fightShown && !arenaNext && !arenaShown && !battleShown && !chestShown && !chestNext && !itemsIntro ? unread(newsSeen) : []
 
   // Arena der Woche: Stand aus Erledigungen, Expeditionen und Früchten.
   const arenaWeek = today >= ARENA_START ? snap.arenaWeeks.find((w) => w.week_start === week) : undefined
@@ -466,6 +470,12 @@ export default function App() {
     const at = new Date().toISOString()
     setSnap((s) => s && { ...s, chests: [...s.chests, ...list.map((c) => ({ ...c, got_at: at, opened_at: null }))] })
     return list.length ? saveChests(list) : Promise.resolve()
+  }
+
+  // Start-Geschenk der Items: eine kleine Truhe je Person, danach öffnet sie die Truhen-Szene.
+  const onStartChest = () => {
+    const ref = `start:${person}`
+    run(newChests([{ id: crypto.randomUUID(), ref, kind: 'klein', items: winChest(ref, 'klein', snap.chests, inv.found, false), person }]))
   }
 
   // Abhaken: XP mit Element- und Event-Bonus, Level-Up merken, dann speichern (save bekommt Monster, XP und Team-Bonus).
@@ -934,6 +944,7 @@ export default function App() {
       {hints && <ArenaHints hints={hints} onDone={closeHints} />}
       {eggShown && <EggScene scene={eggShown} person={person} canPick={!myPick} onDone={closeEgg} />}
       {battleShown && <BattleScene battle={battleShown.battle} foeTitle={battleShown.foeTitle} teamTitle={battleShown.teamTitle} scene={battleShown.scene} onDone={closeBattle} />}
+      {itemsIntro && <ItemsIntro onDone={onStartChest} />}
       {chestShown && <ChestScene chest={chestShown} isNew={(id) => (inv.found[id] ?? 0) - chestShown.items.filter((x) => x === id).length <= 0} onDone={closeChest} />}
     </ItemsContext.Provider>
   )
