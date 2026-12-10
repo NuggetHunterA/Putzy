@@ -411,6 +411,20 @@ export const PEDIA: Record<string, Entry> = {
     dislikes: 'Besen am Neujahrstag, kalte Herdplatten',
     legend: 'Man sagt, Wolkenkaiser bringe jedes Jahr zum neuen Mond eine Perle vom Himmel mit. Wer am Neujahrsmorgen das Haus geputzt hat, findet ihr Leuchten in der Fensterscheibe.',
   },
+  '38': {
+    sizes: ['0,1 m', '0,25 m', '0,6 m'],
+    weights: ['0,05 kg', '0,4 kg', '3 kg'],
+    compare: ['So groß wie ein Tischtennisball', 'So hoch wie eine Kaffeekanne', 'So hoch wie eine Gemüsekiste'],
+    room: 'Gemüsebeet',
+    text: [
+      'Rico ist eines Morgens ganz allein aus dem Gemüsebeet gesprungen und hat sich die Erde selbst von den Füßen geklopft. Seitdem rennt er jedem hinterher, der eine Gießkanne trägt.',
+      'Ronny ist irgendwann einfach neben Rico aufgetaucht und nie wieder gegangen. Rico putzt, Ronny lehnt sich an und sagt, wo noch ein Krümel liegt.',
+      'Seit Rene dazugekommen ist, binden sich die drei mit einer goldenen Strohschnur zusammen. Wo der Bund auftaucht, glänzt die Küche wie frisch geerntet.',
+    ],
+    likes: 'frisch geharkte Beete, Salz und Butterbrot',
+    dislikes: 'Schnecken, welke Blätter im Kühlschrank',
+    legend: 'Man sagt, in jedem Bund Radieschen steckt einer, der Rene heißt. Wer zum Erntedank alle Aufgaben schafft, findet ihn als Erster, und die Sonne scheint dann den ganzen Oktober ein bisschen länger.',
+  },
   '29': {
     sizes: ['0,2 m', '0,9 m', '2,4 m'],
     weights: ['0,3 kg', '7 kg', '70 kg'],
