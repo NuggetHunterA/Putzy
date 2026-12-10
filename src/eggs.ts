@@ -37,6 +37,7 @@ export const EVENT_EGGS: Partial<Record<AppEvent, string>> = {
   erntedank: '38',
   halloween: '26',
   weihnachten: '27',
+  advent: '44',
   neujahr_cn: '28',
 }
 // Event, zu dem dieses Ei gehört.
