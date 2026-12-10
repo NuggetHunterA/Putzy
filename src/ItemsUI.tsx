@@ -2,7 +2,8 @@
 // Beutel im Pedia. Daten und Aktionen kommen über ItemsContext aus App.tsx.
 import { createContext, useContext, useState } from 'react'
 import { useBack } from './back'
-import { baseStats, type Stat, type Stats } from './combat'
+import { STATUS_ICON } from './Battle'
+import { baseStats, type Stat, type Stats, type Status } from './combat'
 import { ElementCircle } from './ArenaIcons'
 import { ElementIcon } from './ElementIcon'
 import { BEATS, FRUITS, beatenBy } from './expeditions'
@@ -381,6 +382,7 @@ export function ItemBag() {
   const { inv } = useItems()
   const [filter, setFilter] = useState<Slot | 'alle' | 'sets'>('alle')
   const [rar, setRar] = useState<Rarity | null>(null)
+  const [states, setStates] = useState(false)
   const [detail, setDetail] = useState<string | null>(null)
   const found = ITEMS.filter((i) => owned(inv, i.id) || (inv.found[i.id] ?? 0) > 0).length
   const rank = { leg: 0, epi: 1, sel: 2, gew: 3 }
@@ -405,6 +407,15 @@ export function ItemBag() {
           </button>
         ))}
       </span>
+      <button className="card it-states" onClick={() => setStates(true)}>
+        <span className="it-states-icons">
+          {(Object.keys(STATES) as Status[]).map((k) => (
+            <i key={k}>{STATUS_ICON[k]}</i>
+          ))}
+        </span>
+        <b>Zustände im Kampf</b>
+        <span className="it-states-more">ⓘ</span>
+      </button>
       <div className="card it-count">
         <b>
           {found} von {ITEMS.length} gefunden
@@ -420,7 +431,41 @@ export function ItemBag() {
       </div>
       <span className="bhint">Farbiger Rand unten: Seltenheit · Bild oben links: wer es trägt · ×2: Duplikate für die Werkstatt</span>
       {detail && <ItemSheet id={detail} onClose={() => setDetail(null)} />}
+      {states && <StatesSheet onClose={() => setStates(false)} />}
     </>
+  )
+}
+
+// Alle Zustände des Kampfs auf einen Blick (Werte wie in combat.ts).
+const STATES: Record<Status, { name: string; text: string }> = {
+  brand: { name: 'Brand', text: '3 Züge lang Schaden zu Beginn jedes Zugs, 40 % vom Angriff dessen, der ihn gesetzt hat. Kommt von Feuer-Attacken und dem Grillmeister-Set.' },
+  gift: { name: 'Gift', text: 'Stapelt sich bis zu 3-mal. 3 Züge lang je Stapel 25 % vom Angriff des Verursachers. Kommt von Natur-Attacken und dem Kompost-Set.' },
+  langsam: { name: 'Langsam', text: 'Die Zugleiste füllt sich 2 Züge lang 30 % langsamer, das Monster ist seltener dran. Kommt von Luft-Attacken.' },
+  blind: { name: 'Geblendet', text: 'Der nächste Angriff geht mit 50 % Chance daneben. Kommt von Licht-Attacken und dem Polierglanz-Set.' },
+  schild: { name: 'Schild', text: 'Fängt Schaden ab, bis er aufgebraucht ist. Kommt vom Schild-Trank, dem Seifenblasen-Set und von Wasser-Elite im Turm.' },
+  fest: { name: 'Festgeklebt', text: 'Das Monster verliert seinen nächsten Zug. Kommt vom Klebelöffel, der Trophäe des Reiskleber.' },
+}
+function StatesSheet({ onClose }: { onClose: () => void }) {
+  useBack(onClose)
+  return (
+    <div className="sheet-wrap" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <span className="grab" />
+        <h3>Zustände im Kampf</h3>
+        <div className="states-list">
+          {(Object.keys(STATES) as Status[]).map((k) => (
+            <div key={k} className="states-row">
+              <i>{STATUS_ICON[k]}</i>
+              <span>
+                <b>{STATES[k].name}</b>
+                <small>{STATES[k].text}</small>
+              </span>
+            </div>
+          ))}
+        </div>
+        <span className="bhint">Im Kampf steht ein Zustand kurz groß über dem Monster, danach zeigt ein Symbol am Monster, dass er noch wirkt.</span>
+      </div>
+    </div>
   )
 }
 
