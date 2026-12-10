@@ -41,6 +41,7 @@ export const NEWS: News[] = [
   { id: 36, title: 'Truhen bei Aufgaben', text: 'Erledigte Aufgaben bringen manchmal eine kleine Truhe: kleine Aufgaben selten, große öfter. Einmalige Aufgaben zählen nicht.' },
   { id: 37, title: 'Kampf zum Zuschauen', text: 'Kämpfe laufen jetzt ohne Antippen und etwas langsamer. Zustände wie Brand oder Gift stehen kurz groß über dem Monster und bleiben als Symbol sichtbar; erklärt werden sie im Pedia unter Items.' },
   { id: 38, title: 'Pedia aufgeräumt', text: 'Das Nest ist jetzt ein Bild mit euren Eiern, ein Tipp auf ein Ei zeigt Infos und Ausbrüten. Der Schalter Monster | Items sitzt über der Liste, Reihen und Liste wählt ihr daneben.' },
+  { id: 39, title: 'Alle Eier im Nest', text: 'Ein Tipp auf die Nest-Kachel im Pedia zeigt jetzt alle wartenden Eier. Liegen mehr als vier im Nest, steht dort „+1“ und so weiter, und keins geht mehr unter.' },
 ]
 
 export const LATEST_NEWS = Math.max(0, ...NEWS.map((n) => n.id))

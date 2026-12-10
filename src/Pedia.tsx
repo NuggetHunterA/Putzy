@@ -267,24 +267,71 @@ export function Pedia({ snap, monsters, konto, onHatch, onBack, onReplay, onWeek
 }
 
 // Nest: ein Nest-Bild mit den wartenden Eiern darin, darunter Anzahl und günstigstes Ei. Antippen öffnet das Ei.
+// Ab 4 Eiern werden sie kleiner, mehr als 4 passen nicht hinein („+N“). Ein Tipp auf die Kachel zeigt alle Eier.
+const NEST_MAX = 4
 function Nest({ eggs, points, onEgg }: { eggs: Egg[]; points: number; onEgg: (e: Egg) => void }) {
+  const [all, setAll] = useState(false)
   const cheapest = Math.min(...eggs.map((e) => eggCost(e.monster)))
+  const more = eggs.length - NEST_MAX
   return (
-    <div className="nest2">
-      <span className="nest2-pic">
-        <img className="nest2-bg" src="/nest.webp" alt="" />
-        <span className="nest2-eggs">
-          {eggs.slice(0, 4).map((e) => (
-            <button key={e.monster} className={points >= eggCost(e.monster) ? 'ready' : ''} onClick={() => onEgg(e)} aria-label={eggName(monsterById(e.monster))}>
+    <>
+      <div className="nest2" onClick={() => setAll(true)}>
+        <span className="nest2-pic">
+          <img className="nest2-bg" src="/nest.webp" alt="" />
+          <span className={`nest2-eggs ${eggs.length >= NEST_MAX ? 'many' : ''}`}>
+            {eggs.slice(0, NEST_MAX).map((e) => (
+              <button
+                key={e.monster}
+                className={points >= eggCost(e.monster) ? 'ready' : ''}
+                onClick={(ev) => {
+                  ev.stopPropagation()
+                  onEgg(e)
+                }}
+                aria-label={eggName(monsterById(e.monster))}
+              >
+                <img src={eggFile(e.monster)} alt="" />
+              </button>
+            ))}
+          </span>
+          {more > 0 && <button className="nest2-more">+{more}</button>}
+        </span>
+        <span className="nest2-info">
+          <b>Nest · {eggs.length} {eggs.length === 1 ? 'Ei' : 'Eier'}</b>
+          <small>{points >= cheapest ? 'Ein Ei kann schlüpfen! Antippen zum Ausbrüten.' : `Ausbrüten ab ${cheapest} Punkten · noch ${cheapest - points}`}</small>
+        </span>
+      </div>
+      {all && (
+        <NestSheet
+          eggs={eggs}
+          points={points}
+          onEgg={(e) => {
+            setAll(false)
+            onEgg(e)
+          }}
+          onClose={() => setAll(false)}
+        />
+      )}
+    </>
+  )
+}
+
+// Alle wartenden Eier als Blatt von unten.
+function NestSheet({ eggs, points, onEgg, onClose }: { eggs: Egg[]; points: number; onEgg: (e: Egg) => void; onClose: () => void }) {
+  useBack(onClose)
+  return (
+    <div className="sheet-wrap" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <span className="grab" />
+        <h3>Alle Eier im Nest</h3>
+        <div className="nest-all">
+          {eggs.map((e) => (
+            <button key={e.monster} className={points >= eggCost(e.monster) ? 'ready' : ''} onClick={() => onEgg(e)}>
               <img src={eggFile(e.monster)} alt="" />
+              <small>{eggName(monsterById(e.monster))}</small>
             </button>
           ))}
-        </span>
-      </span>
-      <span className="nest2-info">
-        <b>Nest · {eggs.length} {eggs.length === 1 ? 'Ei' : 'Eier'}</b>
-        <small>{points >= cheapest ? 'Ein Ei kann schlüpfen! Antippen zum Ausbrüten.' : `Ausbrüten ab ${cheapest} Punkten · noch ${cheapest - points}`}</small>
-      </span>
+        </div>
+      </div>
     </div>
   )
 }
