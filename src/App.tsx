@@ -125,6 +125,27 @@ export default function App() {
   // Kampf 2.0 (Arena, Boss, Turm), der gerade läuft, und Truhe, die gerade aufgeht.
   const [battleShown, setBattleShown] = useState<{ battle: Battle; foeTitle: string; teamTitle: string; scene?: string } | null>(null)
   const closeBattle = useCallback(() => setBattleShown(null), [])
+
+  // Nachspielen: Kämpfe mit gespeicherter Aufstellung im neuen Kampf, ältere wie bisher.
+  const showArenaFight = (fight: ArenaFight) => {
+    if (!ITEMS_ON) return setArenaShown({ fight })
+    setArenaShown({ fight, battle: 'laden' })
+    loadBattle(fight.id).then(
+      (b) => setArenaShown((x) => (x && 'fight' in x && x.fight.id === fight.id ? { fight, battle: b ?? undefined } : x)),
+      () => setArenaShown((x) => (x && 'fight' in x && x.fight.id === fight.id ? { fight } : x)),
+    )
+  }
+
+  // Nachspielen: Bosskämpfe mit gespeicherter Aufstellung im neuen Kampf, ältere wie bisher.
+  const showBossFight = (f: Fight) => {
+    if (!ITEMS_ON) return setFightShown(f)
+    setFightShown({ ...f, battle: 'laden' })
+    loadBattle(f.id).then(
+      (b) => setFightShown((x) => (x?.id === f.id ? { ...f, battle: b ?? undefined } : x)),
+      () => setFightShown((x) => (x?.id === f.id ? f : x)),
+    )
+  }
+
   const [chestShown, setChestShown] = useState<Chest | null>(null)
   const closeChest = useCallback(() => setChestShown(null), [])
   const [hints, setHints] = useState<Hint[] | null>(null)
@@ -632,16 +653,6 @@ export default function App() {
     )
   }
 
-  // Nachspielen: Bosskämpfe mit gespeicherter Aufstellung im neuen Kampf, ältere wie bisher.
-  const showBossFight = (f: Fight) => {
-    if (!ITEMS_ON) return setFightShown(f)
-    setFightShown({ ...f, battle: 'laden' })
-    loadBattle(f.id).then(
-      (b) => setFightShown((x) => (x?.id === f.id ? { ...f, battle: b ?? undefined } : x)),
-      () => setFightShown((x) => (x?.id === f.id ? f : x)),
-    )
-  }
-
   // Arena-Kampf: Teams, Trank und Ergebnis jetzt festhalten. Hat dieses Handy schon gekämpft, gilt der erste Kampf.
   // Kampf 2.0: Ergebnis aus dem neuen Kampf, Aufstellung extra gespeichert (gleiche id), bei Sieg eine Truhe:
   // klein, bei vollem Joker-Konto groß.
@@ -670,16 +681,6 @@ export default function App() {
           throw e
         },
       ),
-    )
-  }
-
-  // Nachspielen: Kämpfe mit gespeicherter Aufstellung im neuen Kampf, ältere wie bisher.
-  const showArenaFight = (fight: ArenaFight) => {
-    if (!ITEMS_ON) return setArenaShown({ fight })
-    setArenaShown({ fight, battle: 'laden' })
-    loadBattle(fight.id).then(
-      (b) => setArenaShown((x) => (x && 'fight' in x && x.fight.id === fight.id ? { fight, battle: b ?? undefined } : x)),
-      () => setArenaShown((x) => (x && 'fight' in x && x.fight.id === fight.id ? { fight } : x)),
     )
   }
 
