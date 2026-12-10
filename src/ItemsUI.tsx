@@ -443,7 +443,7 @@ const STATES: Record<Status, { name: string; text: string }> = {
   langsam: { name: 'Langsam', text: 'Die Zugleiste füllt sich 2 Züge lang 30 % langsamer, das Monster ist seltener dran. Kommt von Luft-Attacken.' },
   blind: { name: 'Geblendet', text: 'Der nächste Angriff geht mit 50 % Chance daneben. Kommt von Licht-Attacken und dem Polierglanz-Set.' },
   schild: { name: 'Schild', text: 'Fängt Schaden ab, bis er aufgebraucht ist. Kommt vom Schild-Trank, dem Seifenblasen-Set und von Wasser-Elite im Turm.' },
-  fest: { name: 'Festgeklebt', text: 'Das Monster verliert seinen nächsten Zug. Kommt vom Klebelöffel, der Trophäe des Reiskleber.' },
+  fest: { name: 'Festgeklebt', text: 'Das Monster verliert seinen nächsten Zug. Kommt von einer seltenen Boss-Trophäe.' },
 }
 function StatesSheet({ onClose }: { onClose: () => void }) {
   useBack(onClose)
