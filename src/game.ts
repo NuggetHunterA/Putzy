@@ -83,6 +83,11 @@ export const MONSTERS: Monster[] = [
   { ...egg('28', 'feuer', 'Glücksfeuer', ['Zündi', 'Lampion\u00ADlong', 'Wolken\u00ADkaiser'], ['zuendi', 'lampionlong', 'wolkenkaiser']), second: 'luft' },
   // Radieschen-Bund: wird mit jeder Stufe um eins größer.
   { ...egg('38', 'natur', 'Dreierbund', ['Rico', 'Rico & Ronny', 'Rico, Ronny & Rene'], ['rico', 'rico-ronny', 'rico-ronny-rene']), second: 'licht' },
+  egg('39', 'licht', 'Mittsommerglanz', ['Knospi', 'Sonnen\u00ADgucker', 'Solstizia'], ['knospi', 'sonnengucker', 'solstizia']),
+  egg('40', 'luft', 'Laubsturm', ['Krächzi', 'Laubrabe', 'Corvento'], ['kraechzi', 'laubrabe', 'corvento']),
+  { ...egg('41', 'feuer', 'Flammenherz', ['Schteffi & Schanti', 'Schteffen & Schantal', 'Herr & Frau Schwan'], ['schteffi-schanti', 'schteffen-schantal', 'herr-frau-schwan']), second: 'licht' },
+  egg('42', 'feuer', 'Teppichklopfer', ['Höcki', 'Dampf\u00ADhöcker', 'Teppich\u00ADkalif'], ['hoecki', 'dampfhoecker', 'teppichkalif']),
+  { ...egg('43', 'licht', 'Lichtschutz', ['Cremi', 'Lotti Lotion', 'Sonnen\u00ADschild'], ['cremi', 'lotti-lotion', 'sonnenschild']), second: 'wasser' },
   // Gebiets-Eier: Super-Beute einer Expedition in diesem Gebiet (AREAS in expeditions.ts).
   egg('29', 'natur', 'Tarnzungen-Schnapp', ['Schillo', 'Ranken\u00ADzunge', 'Chroma\u00ADleon'], ['schillo', 'rankenzunge', 'chromaleon']),
   egg('30', 'luft', 'Klammer-Böe', ['Kliffi', 'Klammer\u00ADschwinge', 'Albatrosso'], ['kliffi', 'klammerschwinge', 'albatrosso']),
