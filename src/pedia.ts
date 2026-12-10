@@ -502,7 +502,7 @@ export const PEDIA: Record<string, Entry> = {
     room: 'Küche',
     text: [
       'Kessi trägt einen kleinen Teekessel als Haus und pfeift, sobald das Wasser heiß ist. Wo es langgekrochen ist, glänzen die Fliesen wie frisch gewischt.',
-      'Pfeifschnecke wärmt seinen Kupferkessel von unten wie einen kleinen Ofen und trägt dazu einen roten Schal. An Adventssonntagen pfeift es Lieder, bis der Tee für alle fertig ist.',
+      'Pfeifschnecke trägt einen Samowar als Haus, unten glüht ein kleines Ofenfenster. An Adventssonntagen pfeift es Lieder und schenkt jedem eine Tasse Tee aus dem Hahn aus.',
       'Vaporella trägt einen großen Dampfkessel mit glühenden Fenstern auf dem Rücken. Ihr Dampf löst jeden Fleck vom Herd, und ihre Spur leuchtet noch lange nach.',
     ],
     likes: 'heißer Tee, Plätzchenduft am Adventssonntag',
