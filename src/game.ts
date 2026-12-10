@@ -81,6 +81,8 @@ export const MONSTERS: Monster[] = [
   { ...egg('26', 'licht', 'Sichelschimmer', ['Mondi', 'Sichel\u00ADflatter', 'Noctiluna'], ['mondi', 'sichelflatter', 'noctiluna']), second: 'luft' },
   { ...egg('27', 'natur', 'Nadelfunkeln', ['Zapfi', 'Nadelpelz', 'Lichter\u00ADborst'], ['zapfi', 'nadelpelz', 'lichterborst']), second: 'feuer' },
   { ...egg('28', 'feuer', 'Glücksfeuer', ['Zündi', 'Lampion\u00ADlong', 'Wolken\u00ADkaiser'], ['zuendi', 'lampionlong', 'wolkenkaiser']), second: 'luft' },
+  // Radieschen-Bund: wird mit jeder Stufe um eins größer.
+  { ...egg('38', 'natur', 'Dreierbund', ['Rico', 'Rico & Ronny', 'Rico, Ronny & Rene'], ['rico', 'rico-ronny', 'rico-ronny-rene']), second: 'licht' },
   // Gebiets-Eier: Super-Beute einer Expedition in diesem Gebiet (AREAS in expeditions.ts).
   egg('29', 'natur', 'Tarnzungen-Schnapp', ['Schillo', 'Ranken\u00ADzunge', 'Chroma\u00ADleon'], ['schillo', 'rankenzunge', 'chromaleon']),
   egg('30', 'luft', 'Klammer-Böe', ['Kliffi', 'Klammer\u00ADschwinge', 'Albatrosso'], ['kliffi', 'klammerschwinge', 'albatrosso']),

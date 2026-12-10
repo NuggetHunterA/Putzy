@@ -28,7 +28,7 @@ export const AREA_EGGS = ['29', '30', '31', '32', '33', '34', '35', '36', '37']
 
 // Event-Eier: Zum Event liegt das Ei ohne Zufall im Nest, auch wenn dort schon Eier warten, und ist billiger.
 // Den Fund zeigt die Event-Begrüßung (EventIntro.tsx), nicht die Ei-Szene.
-export const EVENT_EGGS: Partial<Record<AppEvent, string>> = { halloween: '26', weihnachten: '27', neujahr_cn: '28' }
+export const EVENT_EGGS: Partial<Record<AppEvent, string>> = { erntedank: '38', halloween: '26', weihnachten: '27', neujahr_cn: '28' }
 // Event, zu dem dieses Ei gehört.
 export const eventEgg = (monster: string) => (Object.keys(EVENT_EGGS) as AppEvent[]).find((e) => EVENT_EGGS[e] === monster)
 // Event-Ei, das heute ins Nest gehört und noch fehlt.
