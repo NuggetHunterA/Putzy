@@ -7,6 +7,8 @@ import { foeUnit } from './battle'
 import { BEATS } from './expeditions'
 import { ELEMENTS, PEOPLE, backdrop, dayString, type Element, type Monster, type MonsterElement, type Person } from './game'
 import { Lineup, startTeam, type Pick } from './Lineup'
+import type { Seen } from './db'
+import { isDiscovered } from './pedia'
 import { FLOORS, GUARDIANS, ELITE_FROM, floorFoes, floorLevel, foeMultOf, isGuardian, towerOptions, runToday, topFloor, type TowerRun } from './tower'
 
 type Props = {
@@ -15,14 +17,15 @@ type Props = {
   monsterXp: Record<string, number>
   away: Set<string>
   runs: TowerRun[]
+  seen: Seen[]
   now: Date
   onBack: () => void
   onFight: (floor: number, team: Pick[]) => void
 }
 
-export const towerFoes = (floor: number) => floorFoes(floor, UNIQUES)
+export const towerFoes = (floor: number, seen: Seen[]) => floorFoes(floor, UNIQUES, (m, stage) => isDiscovered(seen, m, stage))
 
-export function Tower({ person, monsters, monsterXp, away, runs, now, onBack, onFight }: Props) {
+export function Tower({ person, monsters, monsterXp, away, runs, seen, now, onBack, onFight }: Props) {
   useBack(onBack)
   const top = topFloor(runs)
   const next = Math.min(FLOORS, top + 1)
@@ -30,7 +33,7 @@ export function Tower({ person, monsters, monsterXp, away, runs, now, onBack, on
   const [fighting, setFighting] = useState(false)
   const today = dayString(now)
   const mine = runToday(runs, person, today)
-  if (fighting) return <TowerFight floor={floor} monsters={monsters} monsterXp={monsterXp} away={away} onBack={() => setFighting(false)} onFight={(t) => { setFighting(false); onFight(floor, t) }} />
+  if (fighting) return <TowerFight floor={floor} seen={seen} monsters={monsters} monsterXp={monsterXp} away={away} onBack={() => setFighting(false)} onFight={(t) => { setFighting(false); onFight(floor, t) }} />
   const shown = Array.from({ length: Math.min(FLOORS, next + 2) }, (_, i) => Math.min(FLOORS, next + 2) - i)
   const done = top >= FLOORS
   return (
@@ -47,7 +50,7 @@ export function Tower({ person, monsters, monsterXp, away, runs, now, onBack, on
       <div className="tw-floors">
         {shown.map((k) => {
           const won = k <= top
-          const foes = towerFoes(k)
+          const foes = towerFoes(k, seen)
           const guard = isGuardian(k)
           const els = [...new Set(foes.flatMap((f) => f.elements))]
           return (
@@ -104,9 +107,9 @@ export function Tower({ person, monsters, monsterXp, away, runs, now, onBack, on
   )
 }
 
-function TowerFight({ floor, monsters, monsterXp, away, onBack, onFight }: { floor: number; monsters: Monster[]; monsterXp: Record<string, number>; away: Set<string>; onBack: () => void; onFight: (t: Pick[]) => void }) {
+function TowerFight({ floor, seen, monsters, monsterXp, away, onBack, onFight }: { floor: number; seen: Seen[]; monsters: Monster[]; monsterXp: Record<string, number>; away: Set<string>; onBack: () => void; onFight: (t: Pick[]) => void }) {
   useBack(onBack)
-  const foes = towerFoes(floor)
+  const foes = towerFoes(floor, seen)
   const free = monsters.filter((m) => !away.has(m.id))
   const size = Math.min(foes.length, free.length)
   const [team, setTeam] = useState(() => startTeam(bestTeam(free, monsterXp, foes, size).map((m) => m.id)))

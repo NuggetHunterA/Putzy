@@ -27,7 +27,9 @@ export const floorSize = (floor: number) => (floor <= 15 ? 3 : floor <= 30 ? 4 :
 export const floorLevel = (floor: number) => Math.round(3 + 0.5 * floor)
 
 // Gegner einer Etage, fest aus der Etagennummer: zwei Elemente im Wechsel, auf Wächter-Etagen vorne der Wächter.
-export function floorFoes(floor: number, uniques: { id: string; elements: MonsterElement[] }[]): Fighter[] {
+// known: welche Entwicklungen ihr schon gesehen habt. Gegner zeigen höchstens die höchste gesehene Stufe, damit der
+// Turm keine Entwicklung verrät (Stufe 1 ist im Pedia immer sichtbar).
+export function floorFoes(floor: number, uniques: { id: string; elements: MonsterElement[] }[], known: (monster: string, stage: number) => boolean = () => false): Fighter[] {
   const level = floorLevel(floor)
   const a = ELS[Math.floor(chance(`turm:${floor}:a`) * 5)]
   const b = ELS[Math.floor(chance(`turm:${floor}:b`) * 5)]
@@ -39,7 +41,9 @@ export function floorFoes(floor: number, uniques: { id: string; elements: Monste
     }
     const options = POOL.filter((m) => m.element === element)
     const m = options[Math.floor(chance(`turm:${floor}:m${i}`) * options.length)]
-    return { id: m.id, stage: Math.min(m.stages.length - 1, m.levels.filter((at) => level >= at).length), level, elements: [element] }
+    let stage = Math.min(m.stages.length - 1, m.levels.filter((at) => level >= at).length)
+    while (stage > 0 && !known(m.id, stage)) stage--
+    return { id: m.id, stage, level, elements: [element] }
   })
 }
 

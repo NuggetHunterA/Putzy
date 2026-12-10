@@ -688,7 +688,7 @@ export default function App() {
   const onTowerFight = (floor: number, picks: LineupPick[]) => {
     const id = crypto.randomUUID()
     const team = picks.map((p) => teamUnit(monsterById(p.id), snap.monsterXp, snap.gear, inv, p.row))
-    const battle: Battle = { id, kind: 'turm', team, foes: towerFoes(floor).map((f) => foeUnit(f)), options: towerOptions(floor) }
+    const battle: Battle = { id, kind: 'turm', team, foes: towerFoes(floor, snap.seen).map((f) => foeUnit(f)), options: towerOptions(floor) }
     const won = runBattle(battle).won
     const repeat = floor <= topFloor(snap.towerRuns)
     const lucky = team.some((u) => (u.sets.glueckspilz ?? 0) >= 2)
@@ -836,7 +836,7 @@ export default function App() {
             onTower={() => setView('tower')}
           />
         ) : view === 'tower' ? (
-          <Tower person={person} monsters={monsters} monsterXp={snap.monsterXp} away={away} runs={snap.towerRuns} now={now} onBack={back} onFight={onTowerFight} />
+          <Tower person={person} monsters={monsters} monsterXp={snap.monsterXp} away={away} runs={snap.towerRuns} seen={snap.seen} now={now} onBack={back} onFight={onTowerFight} />
         ) : view === 'arena' && arenaWeek && arenaCtx && arena ? (
           <Arena snap={snap} person={person} monsters={monsters} now={now} week={arenaWeek} ctx={arenaCtx} s={arena} jokers={jokers.balance} onBack={back} onFight={onArenaFight} onBrew={onBrew} onReplay={showArenaFight} />
         ) : view === 'leaders' ? (

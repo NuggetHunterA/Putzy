@@ -3,6 +3,7 @@ import { BOSSES } from './bosses'
 import { ITEMS, MAX_STARS, PITY, SETS, canScrap, canStar, dry, inventory, itemById, rollChest, scrapFruits, trophyOf, winChest, type Chest, type Craft } from './items'
 import { FLOORS, GUARDIANS, floorFoes, floorLevel, floorSize, foeMultOf, topFloor } from './tower'
 import { UNIQUES } from './arena'
+import { MONSTERS } from './game'
 
 const chest = (items: string[], at: string, kind: Chest['kind'] = 'klein'): Chest => ({ id: at, ref: at, kind, items, person: 'adrian', got_at: at, opened_at: at })
 
@@ -87,6 +88,16 @@ describe('Schmutz-Turm', () => {
   it('Wächter stehen vorne, Gegner sind fest', () => {
     for (const f of Object.keys(GUARDIANS).map(Number)) expect(floorFoes(f, UNIQUES)[0].id).toBe(GUARDIANS[f])
     expect(floorFoes(7, UNIQUES)).toEqual(floorFoes(7, UNIQUES))
+  })
+  it('verrät keine geheimen Monster, Ei-Monster oder ungesehenen Entwicklungen', () => {
+    for (let f = 1; f <= FLOORS; f++)
+      for (const foe of floorFoes(f, UNIQUES)) {
+        if (Object.values(GUARDIANS).includes(foe.id)) continue
+        const m = MONSTERS.find((x) => x.id === foe.id)!
+        expect(m.secret || m.egg).toBeFalsy()
+        expect(foe.stage).toBe(0)
+      }
+    expect(Math.max(...floorFoes(50, UNIQUES, () => true).slice(1).map((x) => x.stage))).toBeGreaterThan(0)
   })
   it('Fortschritt ist die höchste gewonnene Etage', () => {
     const run = (floor: number, won: boolean) => ({ id: `${floor}`, person: 'adrian' as const, day: '', floor, won, started_at: '' })
