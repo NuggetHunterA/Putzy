@@ -1,5 +1,7 @@
 // Putzy-Pedia: Übersicht aller Reihen und Detailseite mit Infos, die alle 5 Level freigeschaltet werden.
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { ITEMS_ON } from './features'
+import { ElementBox, GearBox, ItemBag, ItemsContext } from './ItemsUI'
+import { Fragment, useContext, useEffect, useState, type ReactNode } from 'react'
 import { LEADERS, leadersWon } from './arena'
 import { Trophy } from './ArenaIcons'
 import { useBack } from './back'
@@ -55,6 +57,7 @@ export function Pedia({ snap, monsters, konto, onHatch, onBack, onReplay, onWeek
   const [list, setList] = useState(() => localStorage.getItem(VIEW_STORAGE) === 'liste')
   const [filter, setFilter] = useState<DexFilter>('alle')
   const [shinyOnly, setShinyOnly] = useState(false)
+  const [tab, setTab] = useState<'monster' | 'items'>('monster')
   if (open) return <Detail m={open.m} start={open.stage} snap={snap} onBack={() => setOpen(null)} onReplay={onReplay} />
 
   const all = stamps(snap.tasks, snap.stamps)
@@ -80,6 +83,20 @@ export function Pedia({ snap, monsters, konto, onHatch, onBack, onReplay, onWeek
         </button>
       </div>
       {showKonto && <Konto k={konto} />}
+      {ITEMS_ON && (
+        <div className="pedia-tabs">
+          <button className={tab === 'monster' ? 'on' : ''} onClick={() => setTab('monster')}>
+            Monster
+          </button>
+          <button className={tab === 'items' ? 'on' : ''} onClick={() => setTab('items')}>
+            Items
+          </button>
+        </div>
+      )}
+      {tab === 'items' ? (
+        <ItemBag />
+      ) : (
+      <>
       <div className="pd-pair pd-quad">
       <button className="wr-entry" onClick={onWeeks}>
         <span className="wr-pair">
@@ -226,6 +243,8 @@ export function Pedia({ snap, monsters, konto, onHatch, onBack, onReplay, onWeek
         )
       })}
       <Logbook expeditions={snap.expeditions} feedings={snap.feedings.reduce((n, f) => n + f.xp, 0)} shinies={shinies.length} eggs={snap.eggs} />
+      </>
+      )}
       {hatch && (
         <HatchConfirm
           egg={hatch}
@@ -352,6 +371,8 @@ function Slot({ m, stage, snap, hint }: { m: Monster; stage: number; snap: Snaps
 // start: Stufe, die vorausgewählt sein soll (aus der Listenansicht); unentdeckt oder ohne Angabe die letzte entdeckte.
 function Detail({ m, start, snap, onBack, onReplay }: { m: Monster; start?: number; snap: Snapshot; onBack: () => void; onReplay: Props['onReplay'] }) {
   useBack(onBack)
+  // Ausrüstung nur für Monster, die es bei euch schon gibt (geschlüpft bzw. freigeschaltet).
+  const owns = !!useContext(ItemsContext)?.monsters.some((x) => x.id === m.id)
   // Geschweifte Klammern: Neuere Browser geben bei scrollTo ein Promise zurück, React hielte es sonst für die Aufräumfunktion.
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -459,6 +480,7 @@ function Detail({ m, start, snap, onBack, onReplay }: { m: Monster; start?: numb
           </span>
         </div>
       )}
+      {ITEMS_ON && <ElementBox elements={elementsOf(m, xp)} />}
       <div className="lvbox">
         <span className="lvrow">
           <span className="big">{max ? 'Level 30 · MAX ★' : `Level ${level}`}</span>
@@ -479,6 +501,7 @@ function Detail({ m, start, snap, onBack, onReplay }: { m: Monster; start?: numb
           </span>
         )}
       </div>
+      {ITEMS_ON && owns && <GearBox monster={m} />}
       <div className="replays">
         {m.levels.map((_, i) => i + 1).map((s) =>
           known.includes(s) ? (

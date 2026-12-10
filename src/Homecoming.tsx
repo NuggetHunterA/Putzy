@@ -6,6 +6,7 @@ import type { Ingredient as Ing } from './arena'
 import { Ingredient } from './ArenaIcons'
 import { useBack } from './back'
 import { fruitImg } from './Expeditions'
+import { itemById, itemImg } from './items'
 import { FRUITS, areaById, beatsArea, shinyFilter, type Expedition, type Fruit, type Loot } from './expeditions'
 import { eggFile } from './eggs'
 import { burst, confetti } from './fx'
@@ -91,6 +92,7 @@ export function Homecoming({ exp, person, monsterXp, ingredient, onDone }: { exp
     ...(loot.streak ? ['+1 Streak-Punkt'] : []),
     ...(loot.egg ? ['ein Ei fürs Nest'] : []),
     ...(ingredient ? [`${ingredient.name} (Trank)`] : []),
+    ...(loot.items ?? []).map((id) => itemById(id).name),
   ].join(' · ')
   const shinyMonster = loot.shiny && monsterById(loot.shiny.monster)
 
@@ -181,6 +183,11 @@ export function Homecoming({ exp, person, monsterXp, ingredient, onDone }: { exp
                     <Ingredient element={ingredient.element} size={56} />
                   </span>
                 )}
+                {(loot.items ?? []).map((id, i) => (
+                  <span key={id + i} className={`hk-item hk-gear ${itemById(id).rarity}`} style={{ animationDelay: `${0.69 + (loot.fruits.length + i) * 0.22}s` }}>
+                    <img src={itemImg(itemById(id))} alt={itemById(id).name} />
+                  </span>
+                ))}
               </div>
               {loot.tier !== 'klein' && <span className="hk-tier">{loot.tier === 'super' ? 'SUPER!' : 'GUT!'}</span>}
               <div className="hk-bottom">

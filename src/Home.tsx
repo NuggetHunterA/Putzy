@@ -47,11 +47,13 @@ type Props = {
   onArena: () => void
   jokers: number
   onJoker: (task: Task) => void
+  // Kampf 2.0: Abenteuer-Kachel statt Arena-Kachel und Kompass (sub: Zeile unter dem Titel, hot: roter Punkt).
+  adventure?: { sub: string; hot: boolean; onOpen: () => void }
 }
 
 export type { Row }
 
-export function Home({ snap, person, monsters, now, points, live, onToggle, onStanding, onAttackEnd, onIntervals, onPedia, onOneOffs, onExpeditions, homecomings, boss, onBoss, arena, onArena, jokers, onJoker }: Props) {
+export function Home({ snap, person, monsters, now, points, live, onToggle, onStanding, onAttackEnd, onIntervals, onPedia, onOneOffs, onExpeditions, homecomings, boss, onBoss, arena, onArena, jokers, onJoker, adventure }: Props) {
   const { myBadge, strike } = useStrike(snap, person, onAttackEnd)
   const rows: Row[] = snap.tasks.map((task) => {
     const last = snap.lastDone[task.id] ?? null
@@ -108,10 +110,12 @@ export function Home({ snap, person, monsters, now, points, live, onToggle, onSt
           <h1 className="logo">Putzy</h1>
         </div>
         <span className="head-btns">
-          <button className={`gear${homecomings > 0 ? ' hot' : ''}`} onClick={onExpeditions} aria-label={`Expeditionen, ${homecomings} zurück`}>
-            <Compass size={22} />
-            {homecomings > 0 && <span className="gear-count">{homecomings}</span>}
-          </button>
+          {!adventure && (
+            <button className={`gear${homecomings > 0 ? ' hot' : ''}`} onClick={onExpeditions} aria-label={`Expeditionen, ${homecomings} zurück`}>
+              <Compass size={22} />
+              {homecomings > 0 && <span className="gear-count">{homecomings}</span>}
+            </button>
+          )}
           <button className={`gear${oneoffs > 0 ? ' has-count' : ''}`} onClick={onOneOffs} aria-label={`Einmalige Aufgaben, ${oneoffs} offen`}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <rect x="5" y="4" width="14" height="17" rx="2" />
@@ -161,7 +165,7 @@ export function Home({ snap, person, monsters, now, points, live, onToggle, onSt
       {boss && <BossBar s={boss} now={now} imgRef={bossPic} onClick={onBoss} />}
 
       <div className="split2">
-        <ArenaTile arena={arena} onClick={onArena} />
+        {adventure ? <AdventureTile {...adventure} /> : <ArenaTile arena={arena} onClick={onArena} />}
         <PediaTile snap={snap} monsters={monsters} onClick={onPedia} />
       </div>
 
@@ -434,6 +438,20 @@ function ArenaTile({ arena, onClick }: { arena: Props['arena']; onClick: () => v
         <span className="ts">{sub}</span>
       </span>
       {!arena.fight && <span className="red-dot" />}
+    </button>
+  )
+}
+
+// Abenteuer-Kachel: Truhe ragt oben heraus, roter Punkt, wenn ein Trupp zurück, der Arena-Kampf offen oder der Turm-Versuch frei ist.
+function AdventureTile({ sub, hot, onOpen }: { sub: string; hot: boolean; onOpen: () => void }) {
+  return (
+    <button className="tile tile-adventure" onClick={onOpen} aria-label={`Abenteuer: ${sub}`}>
+      <img className="fig" src="/expedition/kiste-super-zu.webp" alt="" />
+      <span className="tt">
+        <span className="pb-title">Abenteuer</span>
+        <span className="ts">{sub}</span>
+      </span>
+      {hot && <span className="red-dot" />}
     </button>
   )
 }

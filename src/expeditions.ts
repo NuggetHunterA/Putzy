@@ -63,6 +63,8 @@ export type Loot = {
   streak: number
   egg: string | null
   shiny: Shiny | null
+  // Items aus der Expedition (src/items.ts), fehlt bei Trupps von vor Kampf 2.0.
+  items?: string[]
 }
 export type Shiny = { monster: string; stage: number }
 
@@ -224,10 +226,11 @@ export function rollLoot(id: string, area: Area, trupp: Monster[], monsterXp: Re
   return { tier: sup ? 'super' : gut ? 'gut' : 'klein', fruits, streak, egg, shiny }
 }
 
-// Fruchtkorb: Früchte heimgekehrter Trupps minus verfütterte.
-export function basket(exps: Expedition[], feedings: Feeding[], now: Date) {
+// Fruchtkorb: Früchte heimgekehrter Trupps (und zerlegter Items, extra) minus verfütterte.
+export function basket(exps: Expedition[], feedings: Feeding[], now: Date, extra: Fruit[] = []) {
   const n: Record<Fruit, number> = { beere: 0, pflaume: 0, apfel: 0, gold: 0 }
   for (const e of exps) if (isHome(e, now)) for (const f of e.loot.fruits) n[f]++
+  for (const f of extra) n[f]++
   for (const f of feedings) n[f.fruit]--
   return n
 }

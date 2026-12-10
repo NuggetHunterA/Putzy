@@ -7,7 +7,11 @@ import type { Fight } from './bosses'
 import type { Egg } from './eggs'
 import { fruitXp, type Expedition, type Feeding, type Fruit } from './expeditions'
 import type { Effort, Element, Person } from './game'
+import type { Battle } from './battle'
+import { ITEMS_ON } from './features'
+import type { Chest, Craft, Gear } from './items'
 import type { Earned } from './stamps'
+import type { TowerRun } from './tower'
 import type { StreakWeek } from './streak'
 
 export type Task = {
@@ -65,6 +69,11 @@ export type Snapshot = {
   arenaBrews: Brew[]
   arenaSeen: { person: Person; ref: string }[]
   jokers: JokerUse[]
+  // Items (src/items.ts) und Schmutz-Turm (src/tower.ts); leer, solange der Feature-Schalter aus ist.
+  chests: Chest[]
+  crafts: Craft[]
+  gear: Gear[]
+  towerRuns: TowerRun[]
 }
 
 // Einmalige Aufgaben ohne Erledigung.
@@ -105,7 +114,7 @@ function check<T>({ data, error }: { data: T | null; error: unknown }) {
 
 // prev: zuletzt geladene Erledigungen in kurz (src/App.tsx), aus denen nur die letzten Tage erneuert werden.
 export async function load(todayStart: Date, week: string, prev: Done[] | null): Promise<Snapshot> {
-  const [tasks, last, xp, today, picks, seen, stats, news, oneoffs, oneoffsDone, unlocks, eggs, streakWeeks, stamps, stampsSeen, expeditions, expeditionsSeen, feedings, bossFights, bossFightsSeen, arenaWeeks, arenaFights, arenaBrews, arenaSeen, jokers, loadedDone] = await Promise.all([
+  const [tasks, last, xp, today, picks, seen, stats, news, oneoffs, oneoffsDone, unlocks, eggs, streakWeeks, stamps, stampsSeen, expeditions, expeditionsSeen, feedings, bossFights, bossFightsSeen, arenaWeeks, arenaFights, arenaBrews, arenaSeen, jokers, loadedDone, items] = await Promise.all([
     db().from('tasks').select('*').order('sort'),
     db().from('task_last_done').select('*'),
     db().from('monster_xp').select('*'),
@@ -132,6 +141,7 @@ export async function load(todayStart: Date, week: string, prev: Done[] | null):
     all<{ person: Person; ref: string }>((a, b) => db().from('arena_seen').select('person, ref').order('person').order('ref').range(a, b)),
     all<JokerUse>((a, b) => db().from('jokers').select('*').order('used_at').order('id').range(a, b)),
     loadDone(todayStart, prev),
+    ITEMS_ON ? loadItems() : { chests: [], crafts: [], gear: [], towerRuns: [] },
   ])
   // Eine gelöschte Aufgabe setzt task_id auch in älteren Erledigungen auf null, das sieht das Nachladen nicht.
   const taskIds = new Set(check<Task[]>(tasks).map((t) => t.id))
@@ -169,7 +179,18 @@ export async function load(todayStart: Date, week: string, prev: Done[] | null):
     arenaBrews,
     arenaSeen,
     jokers,
+    ...items,
   }
+}
+
+async function loadItems() {
+  const [chests, crafts, gear, towerRuns] = await Promise.all([
+    all<Chest>((a, b) => db().from('chests').select('*').order('got_at').order('id').range(a, b)),
+    all<Craft>((a, b) => db().from('crafts').select('*').order('at').order('id').range(a, b)),
+    all<Gear>((a, b) => db().from('gear').select('*').order('monster').order('slot').range(a, b)),
+    all<TowerRun>((a, b) => db().from('tower_runs').select('*').order('started_at').order('id').range(a, b)),
+  ])
+  return { chests, crafts, gear, towerRuns }
 }
 
 // Supabase liefert höchstens 1000 Zeilen pro Abfrage, deshalb holen wachsende Tabellen seitenweise.
@@ -332,6 +353,43 @@ export async function spendJoker(j: Omit<JokerUse, 'id' | 'used_at'>) {
   check(await db().from('jokers').insert(j))
 }
 
+// Fund speichern. Gibt es den Fund (ref) schon, etwa vom anderen Handy, bleibt der erste.
+export async function saveChests(c: Omit<Chest, 'got_at' | 'opened_at'>[]) {
+  check(await db().from('chests').upsert(c, { onConflict: 'ref', ignoreDuplicates: true }))
+}
+
+export async function openChest(id: string) {
+  check(await db().from('chests').update({ opened_at: new Date().toISOString() }).eq('id', id).is('opened_at', null))
+}
+
+export async function saveCraft(c: Omit<Craft, 'id' | 'at'>) {
+  check(await db().from('crafts').insert(c))
+}
+
+// Anlegen: Steckt das Item an einem anderen Monster, wird es dort erst abgenommen.
+export async function equip(g: Gear) {
+  check(await db().from('gear').delete().eq('item', g.item))
+  check(await db().from('gear').upsert(g))
+}
+
+export async function unequip(monster: string, slot: string) {
+  check(await db().from('gear').delete().eq('monster', monster).eq('slot', slot))
+}
+
+export async function saveBattle(b: Battle) {
+  check(await db().from('battles').insert(b))
+}
+
+export async function loadBattle(id: string) {
+  return check<Battle | null>(await db().from('battles').select('id, kind, team, foes, options').eq('id', id).maybeSingle())
+}
+
+// Ein Versuch je Person und Tag: Ein zweiter Start (anderes Handy) schlägt fehl (23505).
+export async function startTowerRun(r: Omit<TowerRun, 'started_at'>) {
+  check(await db().from('tower_runs').insert(r))
+}
+
+
 export async function markNews(person: Person, lastId: number) {
   check(await db().from('news_seen').upsert({ person, last_id: lastId }))
 }
@@ -414,7 +472,9 @@ export function subscribe(onChange: () => void, onStatus: (live: boolean) => voi
     .on('postgres_changes', { event: '*', schema: 'public', table: 'arena_fights' }, changed)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'arena_brews' }, changed)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'jokers' }, changed)
-    .subscribe((status) => onStatus(status === 'SUBSCRIBED'))
+  if (ITEMS_ON)
+    for (const table of ['chests', 'crafts', 'gear', 'tower_runs']) channel.on('postgres_changes', { event: '*', schema: 'public', table }, changed)
+  channel.subscribe((status) => onStatus(status === 'SUBSCRIBED'))
   return () => {
     clearTimeout(timer)
     live!.removeChannel(channel)

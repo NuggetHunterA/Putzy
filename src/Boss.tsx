@@ -1,8 +1,13 @@
 // Boss-Seite: Stand des laufenden Bosses, Schaden je Person, Trupp aus drei Monstern mit Siegchance und ab dem letzten
 // Event-Tag der Knopf zum Endkampf. Nach dem Kampf steht das Ergebnis darin und lässt sich nochmal ansehen.
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { useBack } from './back'
-import { FLOOR, bossImg, canFight, shortDay, weakness, winChance, type BossState, type Fight } from './bosses'
+import { bestTeam } from './arena'
+import { bossUnit } from './battle'
+import { ITEMS_ON } from './features'
+import { ItemsContext } from './ItemsUI'
+import { Lineup, startTeam, type Pick } from './Lineup'
+import { FLOOR, bossImg, canFight, capped, shortDay, weakness, winChance, type BossState, type Fight } from './bosses'
 import type { Snapshot } from './db'
 import { ElementIcon } from './ElementIcon'
 import { EVENT_LABEL } from './events'
@@ -18,7 +23,7 @@ type Props = {
   monsters: Monster[]
   now: Date
   onBack: () => void
-  onFight: (trupp: Monster[]) => void
+  onFight: (trupp: Pick[]) => void
   onReplay: (f: Fight) => void
 }
 
@@ -46,6 +51,8 @@ export function Boss({ s, snap, person, monsters, now, onBack, onFight, onReplay
   const left = s.lp - s.damage
   const ready = canFight(s, now)
   const go = ready && missing <= 0 && trupp.length > 0
+  const [team, setTeam] = useState(() => startTeam(bestTeam(free, xp, [{ id: s.boss.slug, stage: 2, level: 1, elements: [s.boss.element] }], Math.min(3, free.length)).map((m) => m.id)))
+  const ctx = useContext(ItemsContext)
   const odds = winChance(s.boss, s.damage, s.lp, trupp, xp)
   const weakPct = Math.round((s.damage / s.lp) * 100)
   const when = s.fight ? (s.fight.won ? 'Besiegt!' : 'Entkommen') : ready ? (dayString(now) === s.lastDay ? 'letzter Event-Tag' : `Kampf bis ${shortDay(s.open)}`) : `Kampf ab ${shortDay(s.lastDay)}`
@@ -90,6 +97,22 @@ export function Boss({ s, snap, person, monsters, now, onBack, onFight, onReplay
         <>
           {!ready && <Damage by={s.by} snap={snap} floor={Math.round(s.lp * FLOOR)} />}
           <h3 className="sub">Euer Trupp</h3>
+          {ITEMS_ON && ctx ? (
+            <Lineup
+              monsters={monsters}
+              away={away}
+              foes={[{ id: s.boss.slug, stage: 2, level: 1, elements: [s.boss.element] }]}
+              size={Math.min(3, free.length)}
+              team={team}
+              onTeam={setTeam}
+              foeUnits={(units) => (seed) => [bossUnit(s.boss, units, capped(s.damage, s.lp) / s.lp, seed)]}
+              options={{}}
+              against="den Boss"
+              percent
+            />
+          ) : (
+            <>
+          <h3 className="sub">Euer Trupp</h3>
           <div className="slots">
             {[0, 1, 2].map((i) => {
               const m = trupp[i]
@@ -108,6 +131,8 @@ export function Boss({ s, snap, person, monsters, now, onBack, onFight, onReplay
             })}
           </div>
           <Odds odds={odds} weakPct={weakPct} today={!ready} />
+            </>
+          )}
           {ready && (
             <span className="bhint center">
               Was ihr nach dem Kampf erledigt, schwächt ihn nicht mehr.
@@ -115,9 +140,15 @@ export function Boss({ s, snap, person, monsters, now, onBack, onFight, onReplay
               Ein Kampf für euch beide, {PEOPLE[person === 'adrian' ? 'ulrike' : 'adrian']} sieht ihn danach auch.
             </span>
           )}
-          <button className={`go-btn${go ? '' : ' off'}`} disabled={!go} onClick={() => onFight(trupp)}>
+          {ITEMS_ON && ctx ? (
+            <button className={`go-btn${ready && team.length ? '' : ' off'}`} disabled={!ready || !team.length} onClick={() => onFight(team)}>
+              {!ready ? `Kampf ab ${shortDay(s.lastDay)}` : team.length === 0 ? 'Alle Monster unterwegs' : 'Zum Kampf!'}
+            </button>
+          ) : (
+          <button className={`go-btn${go ? '' : ' off'}`} disabled={!go} onClick={() => onFight(startTeam(ids))}>
             {!ready ? `Kampf ab ${shortDay(s.lastDay)}` : missing > 0 ? `Noch ${missing} Monster wählen` : trupp.length === 0 ? 'Alle Monster unterwegs' : 'Zum Kampf!'}
           </button>
+          )}
         </>
       )}
 

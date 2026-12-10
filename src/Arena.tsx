@@ -10,6 +10,9 @@ import { useBack } from './back'
 import { Dot } from './Boss'
 import type { Done, Snapshot } from './db'
 import { awayMonsters, BEATS } from './expeditions'
+import { arenaFoes, arenaOptions } from './battle'
+import { ITEMS_ON } from './features'
+import { Lineup, startTeam, type Pick } from './Lineup'
 import { ELEMENTS, PEOPLE, STANDING, backdrop, dayString, monsterById, type Element, type MonsterElement, type Monster, type Person } from './game'
 
 // Farben für Kachel, Kopf und Karte: hell und dunkel aus dem ersten Element, bei zwei Elementen beide dunkel.
@@ -40,7 +43,7 @@ type Props = {
   s: WeekState
   jokers: number
   onBack: () => void
-  onFight: (team: Monster[]) => void
+  onFight: (team: Pick[]) => void
   onBrew: () => void
   onReplay: (f: ArenaFight) => void
 }
@@ -344,7 +347,55 @@ function IngredientRow({ ing, got, text, p, master = false }: { ing: Ing; got: b
 }
 
 // Team-Auswahl, Einschätzung und „Antreten!“.
-function Fight({ monsters, snap, now, s, week, other, onFight }: { monsters: Monster[]; snap: Snapshot; now: Date; s: WeekState; week: ArenaWeek; other: Person; onFight: (team: Monster[]) => void }) {
+type FightProps = { monsters: Monster[]; snap: Snapshot; now: Date; s: WeekState; week: ArenaWeek; other: Person; onFight: (team: Pick[]) => void }
+function Fight(p: FightProps) {
+  return ITEMS_ON ? <FightItems {...p} /> : <FightOld {...p} />
+}
+
+// Kampf 2.0: Aufstellung mit Reihen und Ausrüstung, Einschätzung aus dem neuen Kampf, darunter die Vorbereitung.
+function FightItems({ monsters, snap, now, s, week, other, onFight }: FightProps) {
+  const away = awayMonsters(snap.expeditions, now)
+  const free = monsters.filter((m) => !away.has(m.id))
+  const size = Math.min(week.foes.length, free.length)
+  const [team, setTeam] = useState(() => startTeam(bestTeam(free, snap.monsterXp, s.foes, size).map((m) => m.id)))
+  const potion = s.brew ? week.recipe.potion : null
+  const hitCount = s.hits.filter(Boolean).length
+  return (
+    <>
+      <h3 className="sub">Dein Team · {size} Monster</h3>
+      <Lineup
+        monsters={monsters}
+        away={away}
+        foes={s.foes}
+        size={size}
+        team={team}
+        onTeam={setTeam}
+        foeUnits={(units) => arenaFoes(s.foes, units)}
+        options={arenaOptions(potion, !!s.brew?.master, s.foes.length)}
+        against="sein Team"
+      />
+      <div className="card">
+        <h4>Vorbereitung</h4>
+        <span className="prep">
+          <span className={hitCount ? 'y' : 'n'}>
+            <i>{hitCount ? '✓' : '–'}</i>
+            {hitCount} von 3 Trainings gestört
+          </span>
+          <span className={s.brew ? 'y' : 'n'}>
+            <i>{s.brew ? '✓' : '–'}</i>
+            {s.brew ? `${s.brew.master ? 'Meister-' : ''}${POTIONS[week.recipe.potion].name}` : 'noch kein Trank'}
+          </span>
+        </span>
+      </div>
+      <button className="go-btn" disabled={team.length === 0} onClick={() => onFight(team)}>
+        Antreten!
+      </button>
+      <span className="fine">Monster auf Expedition können nicht antreten. Was nach deinem Kampf passiert, hilft nur noch {PEOPLE[other]}.</span>
+    </>
+  )
+}
+
+function FightOld({ monsters, snap, now, s, week, other, onFight }: FightProps) {
   const xp = snap.monsterXp
   const away = awayMonsters(snap.expeditions, now)
   const free = monsters.filter((m) => !away.has(m.id))
@@ -420,7 +471,7 @@ function Fight({ monsters, snap, now, s, week, other, onFight }: { monsters: Mon
           </span>
         </div>
       </div>
-      <button className="go-btn" disabled={team.length === 0} onClick={() => onFight(team)}>
+      <button className="go-btn" disabled={team.length === 0} onClick={() => onFight(startTeam(ids))}>
         Antreten!
       </button>
       <span className="fine">Monster auf Expedition können nicht antreten. Was nach deinem Kampf passiert, hilft nur noch {PEOPLE[other]}.</span>
@@ -430,7 +481,7 @@ function Fight({ monsters, snap, now, s, week, other, onFight }: { monsters: Mon
 }
 
 // Team-Auswahl als Blatt von unten: ▲ im Vorteil gegen sein Team, ▼ im Nachteil. Monster auf Expedition sind unterwegs.
-function TeamSheet({ monsters, away, xp, foes, size, ids: start, onDone }: { monsters: Monster[]; away: Set<string>; xp: Record<string, number>; foes: Fighter[]; size: number; ids: string[]; onDone: (ids: string[]) => void }) {
+export function TeamSheet({ monsters, away, xp, foes, size, ids: start, against = 'sein Team', onDone }: { monsters: Monster[]; away: Set<string>; xp: Record<string, number>; foes: Fighter[]; size: number; ids: string[]; against?: string; onDone: (ids: string[]) => void }) {
   const [ids, setIds] = useState(start)
   const close = () => onDone(ids.length > 0 ? ids : start)
   useBack(close)
@@ -447,7 +498,7 @@ function TeamSheet({ monsters, away, xp, foes, size, ids: start, onDone }: { mon
           </small>
         </h3>
         <div className="legend">
-          <span>▲ im Vorteil gegen sein Team</span>
+          <span>▲ im Vorteil gegen {against}</span>
           <span>▼ im Nachteil</span>
         </div>
         <div className="pickgrid">
