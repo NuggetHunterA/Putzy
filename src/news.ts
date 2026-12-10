@@ -39,6 +39,8 @@ export const NEWS: News[] = [
   { id: 34, title: 'Früchte-Grenze zählt alle XP', text: 'Die Grenze im Fruchtkorb richtet sich jetzt nach dem höchsten Level eurer Monster, auch wenn es aus Früchten kommt. Gefüttert wird weiterhin nur bis zu diesem Level.' },
   { id: 35, title: 'Items, Kampf 2.0 und Schmutz-Turm', text: 'Eure Monster tragen jetzt Werkzeug, Hut und Anhänger aus Truhen. Arena und Bosse kämpfen im neuen Kampf mit Aufstellung und Spezialattacke, und unter Abenteuer wartet der Schmutz-Turm mit 50 Etagen.' },
   { id: 36, title: 'Truhen bei Aufgaben', text: 'Erledigte Aufgaben bringen manchmal eine kleine Truhe: kleine Aufgaben selten, große öfter. Einmalige Aufgaben zählen nicht.' },
+  { id: 37, title: 'Kampf zum Zuschauen', text: 'Kämpfe laufen jetzt ohne Antippen und etwas langsamer. Zustände wie Brand oder Gift stehen kurz groß über dem Monster und bleiben als Symbol sichtbar; erklärt werden sie im Pedia unter Items.' },
+  { id: 38, title: 'Pedia aufgeräumt', text: 'Das Nest ist jetzt ein Bild mit euren Eiern, ein Tipp auf ein Ei zeigt Infos und Ausbrüten. Der Schalter Monster | Items sitzt über der Liste, Reihen und Liste wählt ihr daneben.' },
 ]
 
 export const LATEST_NEWS = Math.max(0, ...NEWS.map((n) => n.id))

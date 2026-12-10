@@ -778,8 +778,8 @@ export default function App() {
 
   const back = () => setView(ITEMS_ON ? 'adventure' : 'home')
   const homecomingCount = homecomings.length
-  const adventureHot = homecomingCount > 0 || (!!arena && !myArenaFight) || (tower.open && tower.free)
-  const adventureSub = homecomingCount > 0 ? 'Trupp ist zurück!' : arena && !myArenaFight ? 'Arena-Kampf offen' : tower.open && tower.free ? 'Turm-Versuch frei' : 'Expeditionen · Arena · Turm'
+  const adventureHot = homecomingCount > 0 || (tower.open && tower.free)
+  const adventureSub = homecomingCount > 0 ? 'Trupp ist zurück!' : tower.open && tower.free ? 'Turm-Versuch frei' : arena && !myArenaFight ? 'Arena-Kampf offen' : 'Expeditionen · Arena · Turm'
   return (
     <ItemsContext.Provider value={itemsCtx}>
       {/* Bis frische Daten da sind, lässt sich der gemerkte Stand nur anschauen. */}

@@ -1,6 +1,6 @@
 // Kampf-Szene für Kampf 2.0 (Arena, Bosse, Turm): spielt den festen Ablauf aus runBattle ab. Ist die Attacke eines
-// eigenen Monsters bereit, leuchtet es. Kommt es dran, wartet die Szene bis zu 2 Sekunden auf ein Antippen, „Auto“ lässt
-// alles durchlaufen. Das Ergebnis steht schon fest, beide Handys zeigen denselben Kampf.
+// eigenen Monsters bereit, leuchtet es, und sie kommt bei seinem nächsten Zug von selbst. Das Ergebnis steht schon fest,
+// beide Handys zeigen denselben Kampf.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { fighterImg, fighterMove, fighterName } from './arena'
 import { useBack } from './back'
@@ -10,7 +10,6 @@ import type { Status } from './combat'
 import { ELEMENTS, backdrop } from './game'
 import { ElementIcon } from './ElementIcon'
 
-const AUTO_STORAGE = 'putzy.kampfAuto'
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 const bossOf = (u: BattleUnit) => (u.id.startsWith('boss:') ? BOSSES.find((b) => `boss:${b.slug}` === u.id) : undefined)
@@ -19,6 +18,7 @@ export const unitName = (u: BattleUnit) => bossOf(u)?.name ?? fighterName(u)
 const unitMove = (u: BattleUnit) => (bossOf(u) ? 'Boss-Attacke' : fighterMove(u))
 
 export const STATUS_ICON: Record<Status, string> = { brand: '🔥', gift: '☠️', langsam: '🐌', blind: '✨', schild: '🫧', fest: '🍚' }
+const STATUS_NAME: Record<Status, string> = { brand: 'Brand', gift: 'Gift', langsam: 'Langsam', blind: 'Geblendet', schild: 'Schild', fest: 'Festgeklebt' }
 // Wie viele eigene Züge ein Zustand sichtbar bleibt (nur Anzeige, gerechnet wird in combat.ts).
 const STATUS_TURNS: Record<Status, number> = { brand: 3, gift: 3, langsam: 2, blind: 1, schild: 99, fest: 1 }
 
@@ -59,16 +59,11 @@ export function BattleScene({ battle, foeTitle, teamTitle, scene, result, leader
   // Zugleiste: wer als Nächstes handelt, direkt aus dem gerechneten Ablauf. turn = Index des laufenden Zugs.
   const acts = useMemo(() => sim.events.flatMap((e) => (e.kind === 'act' ? [e.who] : [])), [sim])
   const [turn, setTurn] = useState(0)
-  const [waiting, setWaiting] = useState<string | null>(null)
-  const [auto, setAuto] = useState(() => localStorage.getItem(AUTO_STORAGE) === '1')
   const [fast, setFast] = useState(false)
-  const autoRef = useRef(auto)
   const fastRef = useRef(fast)
-  const tap = useRef<(() => void) | null>(null)
   useEffect(() => {
-    autoRef.current = auto
     fastRef.current = fast
-  }, [auto, fast])
+  }, [fast])
 
   useEffect(() => {
     let alive = true
@@ -83,27 +78,13 @@ export function BattleScene({ battle, foeTitle, teamTitle, scene, result, leader
     let n = 0
     ;(async () => {
       push()
-      await pace(700)
+      await pace(900)
       for (const e of sim.events) {
         if (!alive) return
         if (e.kind === 'act') {
           setTurn(n++)
           for (const k in L) L[k].acting = false
           L[e.who].acting = true
-          // Eigene Attacke: bis zu 2 Sekunden auf Antippen warten.
-          if (e.special && e.who.startsWith('a') && !autoRef.current) {
-            setWaiting(e.who)
-            push()
-            await new Promise<void>((done) => {
-              const t = setTimeout(done, 2000)
-              tap.current = () => {
-                clearTimeout(t)
-                done()
-              }
-            })
-            tap.current = null
-            setWaiting(null)
-          }
           if (e.special) {
             L[e.who].energy = 0
             pop(e.who, `${unitMove(units.find((x) => x.key === e.who)!.u)}!`, 'move')
@@ -111,7 +92,7 @@ export function BattleScene({ battle, foeTitle, teamTitle, scene, result, leader
           // Zustände laufen mit den eigenen Zügen ab.
           for (const s of Object.keys(L[e.who].status) as Status[]) if (--L[e.who].status[s]! <= 0) delete L[e.who].status[s]
           push()
-          await pace(e.special ? 650 : 350)
+          await pace(e.special ? 1100 : 600)
         } else if (e.kind === 'ready') {
           L[e.who].energy = 100
         } else if (e.kind === 'hit') {
@@ -119,33 +100,35 @@ export function BattleScene({ battle, foeTitle, teamTitle, scene, result, leader
           if (L[e.to].status.schild) delete L[e.to].status.schild
           pop(e.to, `−${e.damage}${e.crit ? '!' : ''}`, e.crit ? 'crit' : 'dmg')
           push()
-          await pace(e.special ? 500 : 380)
+          await pace(e.special ? 850 : 650)
         } else if (e.kind === 'tick') {
           L[e.to].hp = Math.max(0, L[e.to].hp - e.damage)
-          pop(e.to, `−${e.damage}`, e.status)
+          pop(e.to, `${STATUS_ICON[e.status]} −${e.damage}`, e.status)
           push()
-          await pace(300)
+          await pace(650)
         } else if (e.kind === 'heal') {
           L[e.to].hp = Math.min(L[e.to].max, L[e.to].hp + e.amount)
           pop(e.to, `+${e.amount}`, 'heal')
           push()
-          await pace(380)
+          await pace(650)
         } else if (e.kind === 'status') {
           L[e.to].status[e.status] = STATUS_TURNS[e.status]
+          pop(e.to, `${STATUS_ICON[e.status]} ${STATUS_NAME[e.status]}!`, `st ${e.status}`)
           push()
+          await pace(750)
         } else if (e.kind === 'miss') {
           pop(e.to, 'daneben', 'miss')
           push()
-          await pace(350)
+          await pace(600)
         } else if (e.kind === 'skip') {
-          pop(e.who, 'klebt fest', 'miss')
+          pop(e.who, `${STATUS_ICON.fest} klebt fest`, 'miss')
           push()
-          await pace(350)
+          await pace(700)
         }
       }
       for (const k in L) L[k].acting = false
       push()
-      await pace(500)
+      await pace(800)
       if (alive) setEnd(true)
     })()
     return () => {
@@ -163,14 +146,7 @@ export function BattleScene({ battle, foeTitle, teamTitle, scene, result, leader
     const ready = x.side === 0 && l.energy >= 100
     const el = u.elements[0]
     return (
-      <button
-        key={x.key}
-        className={`bt-unit${l.hp <= 0 ? ' down' : ''}${l.acting ? ' acting' : ''}${ready ? ' ready' : ''}${waiting === x.key ? ' waiting' : ''}`}
-        style={{ width: size }}
-        onClick={() => waiting === x.key && tap.current?.()}
-        disabled={waiting !== x.key}
-        aria-label={`${unitName(u)}, ${l.hp} von ${l.max} LP${waiting === x.key ? ', antippen für die Attacke' : ''}`}
-      >
+      <div key={x.key} className={`bt-unit${l.hp <= 0 ? ' down' : ''}${l.acting ? ' acting' : ''}${ready ? ' ready' : ''}`} style={{ width: size }} aria-label={`${unitName(u)}, ${l.hp} von ${l.max} LP`}>
         <span className="bt-ring" style={{ ['--e' as string]: `${l.energy}%`, ['--c' as string]: ELEMENTS[el].strong }}>
           <img src={unitImg(u)} alt="" style={{ background: backdrop(el) }} />
         </span>
@@ -190,8 +166,7 @@ export function BattleScene({ battle, foeTitle, teamTitle, scene, result, leader
             {l.pop}
           </span>
         )}
-        {waiting === x.key && <span className="bt-tap">Antippen: {unitMove(u)}!</span>}
-      </button>
+      </div>
     )
   }
   const foes = units.filter((x) => x.side === 1)
@@ -237,16 +212,6 @@ export function BattleScene({ battle, foeTitle, teamTitle, scene, result, leader
         <div className="bt-ctrl">
           <button className={`btn${fast ? ' on' : ''}`} onClick={() => setFast(!fast)}>
             ⏩ {fast ? 'Schnell' : 'Schneller'}
-          </button>
-          <button
-            className={`btn sun${auto ? ' on' : ''}`}
-            onClick={() => {
-              localStorage.setItem(AUTO_STORAGE, auto ? '0' : '1')
-              setAuto(!auto)
-              if (!auto) tap.current?.()
-            }}
-          >
-            🤖 Auto: {auto ? 'an' : 'aus'}
           </button>
         </div>
       ) : (

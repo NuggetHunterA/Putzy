@@ -54,6 +54,7 @@ export function Pedia({ snap, monsters, konto, onHatch, onBack, onReplay, onWeek
   const [showKonto, setShowKonto] = useState(false)
   const [open, setOpen] = useState<{ m: Monster; stage?: number } | null>(null)
   const [hatch, setHatch] = useState<Egg | null>(null)
+  const [egg, setEgg] = useState<Egg | null>(null)
   const [list, setList] = useState(() => localStorage.getItem(VIEW_STORAGE) === 'liste')
   const [filter, setFilter] = useState<DexFilter>('alle')
   const [shinyOnly, setShinyOnly] = useState(false)
@@ -83,20 +84,6 @@ export function Pedia({ snap, monsters, konto, onHatch, onBack, onReplay, onWeek
         </button>
       </div>
       {showKonto && <Konto k={konto} />}
-      {ITEMS_ON && (
-        <div className="pedia-tabs">
-          <button className={tab === 'monster' ? 'on' : ''} onClick={() => setTab('monster')}>
-            Monster
-          </button>
-          <button className={tab === 'items' ? 'on' : ''} onClick={() => setTab('items')}>
-            Items
-          </button>
-        </div>
-      )}
-      {tab === 'items' ? (
-        <ItemBag />
-      ) : (
-      <>
       <div className="pd-pair pd-quad">
       <button className="wr-entry" onClick={onWeeks}>
         <span className="wr-pair">
@@ -143,25 +130,21 @@ export function Pedia({ snap, monsters, konto, onHatch, onBack, onReplay, onWeek
         </span>
       </button>
       </div>
-      {waiting(snap.eggs).length > 0 && (
-        <>
-          <h2 className="section-title">Nest</h2>
-          <div className="nest">
-            {waiting(snap.eggs).map((e) => (
-              <EggCard key={e.monster} egg={e} points={points} onHatch={() => setHatch(e)} />
-            ))}
-          </div>
-          <h2 className="section-title">Monster</h2>
-        </>
+      {waiting(snap.eggs).length > 0 && <Nest eggs={waiting(snap.eggs)} points={points} onEgg={setEgg} />}
+      {ITEMS_ON && (
+        <div className="seg two">
+          <button className={tab === 'monster' ? 'on' : ''} onClick={() => setTab('monster')}>
+            Monster
+          </button>
+          <button className={tab === 'items' ? 'on' : ''} onClick={() => setTab('items')}>
+            Items
+          </button>
+        </div>
       )}
-      <div className="seg two">
-        <button className={list ? '' : 'on'} onClick={() => showList(false)}>
-          Reihen
-        </button>
-        <button className={list ? 'on' : ''} onClick={() => showList(true)}>
-          Liste
-        </button>
-      </div>
+      {tab === 'items' ? (
+        <ItemBag />
+      ) : (
+      <>
       {list && (
         <div className="el-filter">
           {FILTERS.map((f) => (
@@ -184,8 +167,20 @@ export function Pedia({ snap, monsters, konto, onHatch, onBack, onReplay, onWeek
         </div>
       )}
       <div className="dex-count">
-        {filtered && `${ELEMENTS[filter].name}: `}
-        {found} von {total} entdeckt
+        <span className="dex-count-row">
+          <span>
+            {filtered && `${ELEMENTS[filter].name}: `}
+            {found} von {total} entdeckt
+          </span>
+          <span className="view-toggle">
+            <button className={list ? '' : 'on'} onClick={() => showList(false)} aria-label="Reihen">
+              ☰
+            </button>
+            <button className={list ? 'on' : ''} onClick={() => showList(true)} aria-label="Liste">
+              ▦
+            </button>
+          </span>
+        </span>
         <span className="xpbar">
           <span style={{ width: `${total ? (found / total) * 100 : 0}%`, background: 'var(--accent)' }} />
         </span>
@@ -245,6 +240,17 @@ export function Pedia({ snap, monsters, konto, onHatch, onBack, onReplay, onWeek
       <Logbook expeditions={snap.expeditions} feedings={snap.feedings.reduce((n, f) => n + f.xp, 0)} shinies={shinies.length} eggs={snap.eggs} />
       </>
       )}
+      {egg && (
+        <EggSheet
+          egg={egg}
+          points={points}
+          onHatch={() => {
+            setEgg(null)
+            setHatch(egg)
+          }}
+          onClose={() => setEgg(null)}
+        />
+      )}
       {hatch && (
         <HatchConfirm
           egg={hatch}
@@ -257,6 +263,42 @@ export function Pedia({ snap, monsters, konto, onHatch, onBack, onReplay, onWeek
         />
       )}
     </main>
+  )
+}
+
+// Nest: ein Nest-Bild mit den wartenden Eiern darin, darunter Anzahl und günstigstes Ei. Antippen öffnet das Ei.
+function Nest({ eggs, points, onEgg }: { eggs: Egg[]; points: number; onEgg: (e: Egg) => void }) {
+  const cheapest = Math.min(...eggs.map((e) => eggCost(e.monster)))
+  return (
+    <div className="nest2">
+      <span className="nest2-pic">
+        <img className="nest2-bg" src="/nest.webp" alt="" />
+        <span className="nest2-eggs">
+          {eggs.slice(0, 4).map((e) => (
+            <button key={e.monster} className={points >= eggCost(e.monster) ? 'ready' : ''} onClick={() => onEgg(e)} aria-label={eggName(monsterById(e.monster))}>
+              <img src={eggFile(e.monster)} alt="" />
+            </button>
+          ))}
+        </span>
+      </span>
+      <span className="nest2-info">
+        <b>Nest · {eggs.length} {eggs.length === 1 ? 'Ei' : 'Eier'}</b>
+        <small>{points >= cheapest ? 'Ein Ei kann schlüpfen! Antippen zum Ausbrüten.' : `Ausbrüten ab ${cheapest} Punkten · noch ${cheapest - points}`}</small>
+      </span>
+    </div>
+  )
+}
+
+// Ei aus dem Nest als Blatt von unten: die bisherige Ei-Karte mit Ausbrüten.
+function EggSheet({ egg, points, onHatch, onClose }: { egg: Egg; points: number; onHatch: () => void; onClose: () => void }) {
+  useBack(onClose)
+  return (
+    <div className="sheet-wrap" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <span className="grab" />
+        <EggCard egg={egg} points={points} onHatch={onHatch} />
+      </div>
+    </div>
   )
 }
 

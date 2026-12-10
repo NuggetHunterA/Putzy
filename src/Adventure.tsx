@@ -1,4 +1,5 @@
-// Abenteuer: Expeditionen, Arena und Schmutz-Turm auf einer Seite. Roter Punkt, wo etwas auf euch wartet.
+// Abenteuer: Expeditionen, Arena und Schmutz-Turm auf einer Seite. Roter Punkt, wo etwas auf euch wartet (nicht für die
+// Arena: gekämpft wird meist erst am Sonntag, sonst wäre der Punkt fast immer da).
 import { leaderImg, type ArenaFight, type Leader } from './arena'
 import { useBack } from './back'
 import { TOWER_LEVEL } from './tower'
@@ -34,7 +35,6 @@ export function Adventure({ homecomings, away, arena, tower, onBack, onExpeditio
         {arena && <img className="adv-fig" src={leaderImg(arena.leader)} alt="" />}
         <b>Arena</b>
         <small>{arena ? `${arena.leader.name} · ${arena.fight ? (arena.fight.won ? 'Sieg ✓' : 'verloren') : 'dein Kampf ist offen'}` : 'ab Montag'}</small>
-        {arena && !arena.fight && <span className="red-dot" />}
       </button>
       <button className="adv-card" style={{ backgroundImage: 'url(/expedition/kulisse-keller.webp)' }} disabled={!tower.open} onClick={onTower}>
         <img className="adv-fig" src="/arena/unique-fusselgolem.webp" alt="" />
