@@ -11,7 +11,7 @@ import { ItemsContext, type ItemsCtx } from './ItemsUI'
 import './items.css'
 import type { Pick as LineupPick } from './Lineup'
 import { Tower, towerFoes } from './Tower'
-import { foeMultOf, isGuardian, isOpen as towerOpen, runToday, topFloor } from './tower'
+import { isGuardian, towerOptions, isOpen as towerOpen, runToday, topFloor } from './tower'
 import { ArenaLeaders } from './ArenaLeaders'
 import { ArenaFightScene, ArenaHints, BrewScene } from './ArenaScenes'
 import './arena.css'
@@ -688,7 +688,7 @@ export default function App() {
   const onTowerFight = (floor: number, picks: LineupPick[]) => {
     const id = crypto.randomUUID()
     const team = picks.map((p) => teamUnit(monsterById(p.id), snap.monsterXp, snap.gear, inv, p.row))
-    const battle: Battle = { id, kind: 'turm', team, foes: towerFoes(floor).map((f) => foeUnit(f)), options: { foeMult: foeMultOf(floor) } }
+    const battle: Battle = { id, kind: 'turm', team, foes: towerFoes(floor).map((f) => foeUnit(f)), options: towerOptions(floor) }
     const won = runBattle(battle).won
     const repeat = floor <= topFloor(snap.towerRuns)
     const lucky = team.some((u) => (u.sets.glueckspilz ?? 0) >= 2)

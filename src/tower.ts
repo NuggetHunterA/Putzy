@@ -1,6 +1,7 @@
 // Schmutz-Turm: 50 Etagen mit festen Gegnern, die nicht mitwachsen. Jede Person hat einen Versuch pro Tag, auf die
 // nächste Etage oder als Wiederholung auf eine geschaffte. Der Fortschritt gehört euch beiden (Konzept: Plan „Items und Kampf 2.0“).
 import type { Fighter } from './arena'
+import type { Options } from './combat'
 import { chance } from './eggs'
 import { MONSTERS, levelFor, type Monster, type MonsterElement, type Person } from './game'
 
@@ -13,6 +14,8 @@ export const isGuardian = (floor: number) => floor in GUARDIANS
 // Elite ab Etage 36: je Etage +4 % Werte.
 export const ELITE_FROM = 36
 export const foeMultOf = (floor: number) => (floor >= ELITE_FROM ? 1 + 0.04 * (floor - ELITE_FROM + 1) : 1)
+// Kampf-Einstellungen einer Etage: Elite bekommt mehr Werte und setzt mit normalen Angriffen Zustände.
+export const towerOptions = (floor: number): Options => ({ foeMult: foeMultOf(floor), ...(floor >= ELITE_FROM ? { elite: true } : {}) })
 
 export type TowerRun = { id: string; person: Person; day: string; floor: number; won: boolean; started_at: string }
 

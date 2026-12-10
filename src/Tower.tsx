@@ -7,7 +7,7 @@ import { foeUnit } from './battle'
 import { BEATS } from './expeditions'
 import { ELEMENTS, PEOPLE, backdrop, dayString, type Element, type Monster, type MonsterElement, type Person } from './game'
 import { Lineup, startTeam, type Pick } from './Lineup'
-import { FLOORS, GUARDIANS, ELITE_FROM, floorFoes, floorLevel, foeMultOf, isGuardian, runToday, topFloor, type TowerRun } from './tower'
+import { FLOORS, GUARDIANS, ELITE_FROM, floorFoes, floorLevel, foeMultOf, isGuardian, towerOptions, runToday, topFloor, type TowerRun } from './tower'
 
 type Props = {
   person: Person
@@ -139,7 +139,7 @@ function TowerFight({ floor, monsters, monsterXp, away, onBack, onFight }: { flo
         team={team}
         onTeam={setTeam}
         foeUnits={() => foes.map((f) => foeUnit(f))}
-        options={{ foeMult: foeMultOf(floor) }}
+        options={towerOptions(floor)}
         against="die Gegner"
       />
       <button className="go-btn" disabled={team.length === 0} onClick={() => onFight(team)}>

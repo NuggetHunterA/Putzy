@@ -56,6 +56,9 @@ export function BattleScene({ battle, foeTitle, teamTitle, scene, result, leader
   }, [battle, units])
   const [look, setLook] = useState(() => fresh(units, maxOf))
   const [end, setEnd] = useState(false)
+  // Zugleiste: wer als Nächstes handelt, direkt aus dem gerechneten Ablauf. turn = Index des laufenden Zugs.
+  const acts = useMemo(() => sim.events.flatMap((e) => (e.kind === 'act' ? [e.who] : [])), [sim])
+  const [turn, setTurn] = useState(0)
   const [waiting, setWaiting] = useState<string | null>(null)
   const [auto, setAuto] = useState(() => localStorage.getItem(AUTO_STORAGE) === '1')
   const [fast, setFast] = useState(false)
@@ -77,12 +80,14 @@ export function BattleScene({ battle, foeTitle, teamTitle, scene, result, leader
       L[key].popKind = kind
       L[key].hit++
     }
+    let n = 0
     ;(async () => {
       push()
       await pace(700)
       for (const e of sim.events) {
         if (!alive) return
         if (e.kind === 'act') {
+          setTurn(n++)
           for (const k in L) L[k].acting = false
           L[e.who].acting = true
           // Eigene Attacke: bis zu 2 Sekunden auf Antippen warten.
@@ -212,6 +217,15 @@ export function BattleScene({ battle, foeTitle, teamTitle, scene, result, leader
           <small>{share(0)} %</small>
         </span>
       </div>
+      {!end && (
+        <div className="bt-queue">
+          <b>Zug</b>
+          {acts.slice(turn, turn + 6).map((k, i) => {
+            const x = units.find((y) => y.key === k)!
+            return <img key={`${turn + i}`} className={`${i === 0 ? 'now' : ''} ${x.side ? 'them' : 'us'}`} src={unitImg(x.u)} alt="" />
+          })}
+        </div>
+      )}
       {leader && <img className={`bt-leader${end && sim.won ? ' beaten' : ''}`} src={leader} alt="" />}
       <div className={`bt-row foes${leader ? ' led' : ''}`}>{foes.map((x) => face(x, foes.length === 1 ? Math.round(size * 1.6) : size))}</div>
       <div className="bt-field">

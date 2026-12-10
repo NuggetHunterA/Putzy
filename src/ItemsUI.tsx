@@ -9,7 +9,7 @@ import { BEATS, FRUITS, beatenBy } from './expeditions'
 import { ELEMENTS, backdrop, elementsOf, levelFor, monsterById, stageFor, type Element, type Monster, type MonsterElement } from './game'
 import {
   ITEMS, MAX_STARS, RARITY, SCRAP, SETS, SET_ORDER, SLOTS, SLOT_NAME, STAT_NAME, canScrap, canStar, fmt, gearOf, itemById, itemImg, owned, starred,
-  type Gear, type Inventory, type Item, type Slot,
+  type Gear, type Inventory, type Item, type Rarity, type Slot,
 } from './items'
 
 export type ItemsCtx = {
@@ -25,6 +25,26 @@ export const ItemsContext = createContext<ItemsCtx | null>(null)
 const useItems = () => useContext(ItemsContext)!
 
 const STAT_ICON: Record<Stat, string> = { lp: '❤️', atk: '⚔️', def: '🛡️', spd: '💨', crit: '🎯' }
+// Vergleich beim Anlegen: was sich an Werten ändert, wenn neu statt alt im Platz steckt.
+function diffOf(inv: Inventory, next: string, old?: string) {
+  const a = starred(itemById(next), inv.stars[next] ?? 0)
+  const b = old ? starred(itemById(old), inv.stars[old] ?? 0) : {}
+  return (['lp', 'atk', 'def', 'spd', 'crit'] as Stat[]).map((k) => [k, (a[k] ?? 0) - (b[k] ?? 0)] as const).filter(([, d]) => Math.abs(d) >= 0.05)
+}
+function Diff({ inv, next, old }: { inv: Inventory; next: string; old?: string }) {
+  if (next === old) return null
+  const d = diffOf(inv, next, old)
+  if (!d.length) return <small className="it-diff">gleiche Werte</small>
+  return (
+    <small className="it-diff">
+      {d.map(([k, v]) => (
+        <span key={k} className={v > 0 ? 'up' : 'down'}>
+          {v > 0 ? '▲' : '▼'} {STAT_NAME[k]} {v > 0 ? '+' : '−'}{fmt(Math.abs(v))}{k === 'crit' ? ' %' : ''}
+        </span>
+      ))}
+    </small>
+  )
+}
 const statText = (k: Stat, v: number) => `${STAT_NAME[k]} +${fmt(v)}${k === 'crit' ? ' %' : ''}`
 const imgOf = (m: Monster, xp: number) => m.files[stageFor(m, levelFor(xp))]
 const wearerOf = (gear: Gear[], item: string) => gear.find((g) => g.item === item)?.monster
@@ -182,6 +202,7 @@ export function ItemSheet({ id, onClose, forMonster, slot }: { id: string; onClo
             monsters={monsters}
             monsterXp={monsterXp}
             current={wearer}
+            item={id}
             onPick={(m) => {
               onEquip(m, item.slot, id)
               setChoose(false)
@@ -195,8 +216,10 @@ export function ItemSheet({ id, onClose, forMonster, slot }: { id: string; onClo
   )
 }
 
-function MonsterChoice({ monsters, monsterXp, current, onPick, onClose }: { monsters: Monster[]; monsterXp: Record<string, number>; current?: string; onPick: (id: string) => void; onClose: () => void }) {
+function MonsterChoice({ monsters, monsterXp, current, item, onPick, onClose }: { monsters: Monster[]; monsterXp: Record<string, number>; current?: string; item: string; onPick: (id: string) => void; onClose: () => void }) {
   useBack(onClose)
+  const { inv, gear } = useItems()
+  const slot = itemById(item).slot
   const list = [...monsters].sort((a, b) => (monsterXp[b.id] ?? 0) - (monsterXp[a.id] ?? 0))
   return (
     <div className="sheet-wrap" onClick={onClose}>
@@ -210,6 +233,7 @@ function MonsterChoice({ monsters, monsterXp, current, onPick, onClose }: { mons
                 <img src={imgOf(m, monsterXp[m.id] ?? 0)} alt="" />
               </span>
               Lv {levelFor(monsterXp[m.id] ?? 0)}
+              {m.id !== current && <Diff inv={inv} next={item} old={gear.find((g) => g.monster === m.id && g.slot === slot)?.item} />}
             </button>
           ))}
         </div>
@@ -258,6 +282,7 @@ export function SlotSheet({ monster, slot, onClose }: { monster: Monster; slot: 
                   <small>
                     {(Object.entries(starred(i, inv.stars[i.id] ?? 0)) as [Stat, number][]).map(([k, v]) => statText(k, v)).join(' · ')}
                   </small>
+                  {current && <Diff inv={inv} next={i.id} old={current.item} />}
                 </span>
                 {w && <span className="it-who">{w === monster.id ? 'trägt es' : `trägt ${monsterById(w).stages[stageFor(monsterById(w), levelFor(monsterXp[w] ?? 0))].replace('­', '')}`}</span>}
               </button>
@@ -355,6 +380,7 @@ function StatsTable({ base, extra }: { base: Stats; extra: Partial<Stats> }) {
 export function ItemBag() {
   const { inv } = useItems()
   const [filter, setFilter] = useState<Slot | 'alle' | 'sets'>('alle')
+  const [rar, setRar] = useState<Rarity | null>(null)
   const [detail, setDetail] = useState<string | null>(null)
   const found = ITEMS.filter((i) => owned(inv, i.id) || (inv.found[i.id] ?? 0) > 0).length
   const rank = { leg: 0, epi: 1, sel: 2, gew: 3 }
@@ -362,12 +388,20 @@ export function ItemBag() {
     filter === 'sets'
       ? SET_ORDER.flatMap((s) => ITEMS.filter((i) => i.set === s))
       : ITEMS.filter((i) => filter === 'alle' || i.slot === filter).sort((a, b) => Number(owned(inv, b.id)) - Number(owned(inv, a.id)) || rank[a.rarity] - rank[b.rarity])
+  const shown = rar ? list.filter((i) => i.rarity === rar) : list
   return (
     <>
       <span className="chips">
         {(['alle', ...SLOTS, 'sets'] as const).map((f) => (
           <button key={f} className={`chip-btn ${filter === f ? 'on' : ''}`} onClick={() => setFilter(f)}>
             {f === 'alle' ? 'Alle' : f === 'sets' ? 'Sets' : SLOT_NAME[f]}
+          </button>
+        ))}
+      </span>
+      <span className="chips rar">
+        {(['gew', 'sel', 'epi', 'leg'] as Rarity[]).map((r) => (
+          <button key={r} className={`chip-btn rar-${r} ${rar === r ? 'on' : ''}`} onClick={() => setRar(rar === r ? null : r)}>
+            {RARITY[r].name}
           </button>
         ))}
       </span>
@@ -380,7 +414,7 @@ export function ItemBag() {
         </span>
       </div>
       <div className="it-grid">
-        {list.map((i) => (
+        {shown.map((i) => (
           <ItemTile key={i.id} item={i} onClick={() => setDetail(i.id)} />
         ))}
       </div>

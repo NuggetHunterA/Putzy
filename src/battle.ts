@@ -1,6 +1,6 @@
 // Kampf 2.0 für Arena, Bosse und Turm: aus Monstern, Ausrüstung und Gegnern die Kämpfer bauen, Einschätzung vor dem
 // Kampf und die gespeicherte Aufstellung (Tabelle battles), aus der beide Handys denselben Ablauf rechnen.
-import { fighterOf, type Fighter, type Potion } from './arena'
+import { fighterOf, uniqueById, type Fighter, type Potion } from './arena'
 import type { Boss } from './bosses'
 import { addStats, baseStats, fight, type Options, type Row, type Stats, type Unit } from './combat'
 import type { Monster } from './game'
@@ -26,6 +26,7 @@ export const foeUnit = (f: Fighter, bonus: Partial<Stats> = {}, times = 1): Batt
   row: 'vorne',
   stats: addStats(baseStats(f.level, f.elements), bonus, times),
   sets: {},
+  ...(uniqueById(f.id) ? { unique: true } : {}),
 })
 
 // Durchschnittliche Item-Werte eines Teams (Unterschied zu den Grundwerten).

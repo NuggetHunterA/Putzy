@@ -21,6 +21,8 @@ export type Unit = {
   sets: Partial<Record<SetId, number>>
   // Wirkungen der Boss-Trophäen (src/items.ts).
   effects?: Effect[]
+  // Unique-Monster (Wächter, Spezial-Leiter): eigene Attacke wie Stufe 3, trifft alle mit 60 %.
+  unique?: boolean
 }
 
 // Grundwerte aus dem Level. LP und Angriff wie bisher in der Arena.
@@ -55,7 +57,7 @@ export function factor(from: MonsterElement[], to: MonsterElement[], advantage =
 export let VAR = 0.3
 export const setVar = (v: number) => (VAR = v)
 
-export type Options = { advantage?: number; foeMult?: number; teamShield?: number; atkMult?: number; lpMult?: number; theirs?: number; maxActions?: number }
+export type Options = { advantage?: number; foeMult?: number; teamShield?: number; atkMult?: number; lpMult?: number; theirs?: number; maxActions?: number; elite?: boolean }
 
 type Live = Unit & {
   key: string
@@ -233,12 +235,25 @@ export function fight(seed: string, team: Unit[], foes: Unit[], o: Options = {})
     events.push({ kind: 'status', to: t.key, status: 'blind' })
   }
 
+  // Elite-Gegner im Turm: normale Angriffe setzen zu 20 % den Zustand ihres Elements, Wasser schützt sich selbst.
+  const eliteStatus = (a: Live, t: Live) => {
+    const e = a.elements[0]
+    if (e === 'feuer') burn(a, t)
+    else if (e === 'natur') poison(a, t)
+    else if (e === 'luft') slow(t)
+    else if (e === 'licht') blind(t)
+    else if (e === 'wasser') {
+      a.shield += a.max * 0.1
+      events.push({ kind: 'status', to: a.key, status: 'schild' })
+    }
+  }
+
   // Spezialattacke nach dem ersten Element, Stufe 2 und 3 machen sie stärker. Konfettikanone: trifft alle Gegner
   // (Wasser heilt dann alle eigenen um die Hälfte).
   const special = (a: Live) => {
-    const m = 1 + 0.25 * a.stage
+    const m = a.unique ? 1.5 : 1 + 0.25 * a.stage
     const e = a.elements[0]
-    const wide = has(a, 'konfettikanone')
+    const wide = has(a, 'konfettikanone') || !!a.unique
     if (e === 'wasser') {
       if (wide) for (const u of alive(a.side)) heal(u, u.max * 0.1 * m)
       else {
@@ -247,21 +262,22 @@ export function fight(seed: string, team: Unit[], foes: Unit[], o: Options = {})
       }
     }
     const targets = e === 'wasser' ? [] : wide ? alive(a.side === 0 ? 1 : 0) : [target(a.side)]
+    const hit = a.unique ? m * 0.6 : m
     for (const t of targets) {
       if (e === 'feuer') {
-        damage(a, t, 1.5 * m, true)
+        damage(a, t, 1.5 * hit, true)
         if (t.hp > 0) burn(a, t)
       } else if (e === 'natur') {
-        damage(a, t, 1.2 * m, true)
+        damage(a, t, 1.2 * hit, true)
         if (t.hp > 0) poison(a, t)
       } else if (e === 'luft') {
-        damage(a, t, 0.7 * m, true)
-        if (t.hp > 0) damage(a, t, 0.7 * m, true)
+        damage(a, t, 0.7 * hit, true)
+        if (t.hp > 0) damage(a, t, 0.7 * hit, true)
         if (t.hp > 0) slow(t)
       } else if (e === 'licht') {
-        damage(a, t, 1.2 * m, true)
+        damage(a, t, 1.2 * hit, true)
         if (t.hp > 0) blind(t)
-      } else damage(a, t, 1.8 * m, true, true)
+      } else damage(a, t, 1.8 * hit, true, true)
       // Zweites Element: dessen Zustand kommt dazu.
       const second = a.elements[1]
       if (second && t.hp > 0) {
@@ -328,6 +344,7 @@ export function fight(seed: string, team: Unit[], foes: Unit[], o: Options = {})
         const t = target(a.side)
         damage(a, t, 1, false)
         if (set(a, 'wirbelwind', 3) && a.attacks % 3 === 0 && t.hp > 0) damage(a, t, 1, false)
+        if (o.elite && a.side === 1 && t.hp > 0 && roll() < 0.2) eliteStatus(a, t)
         a.energy += 50
         if (a.energy >= 100) events.push({ kind: 'ready', who: a.key })
       }
