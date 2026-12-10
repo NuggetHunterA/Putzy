@@ -15,7 +15,7 @@ import { foeMultOf, isGuardian, isOpen as towerOpen, runToday, topFloor } from '
 import { ArenaLeaders } from './ArenaLeaders'
 import { ArenaFightScene, ArenaHints, BrewScene } from './ArenaScenes'
 import './arena.css'
-import { ARENA_START, FULL_WIN_POINTS, MAX_JOKERS, anchorOf, homecomingFinds, hintsFor, jokerAccount, leaderById, rollWeek, simulate, weekState, fighterOf, type ArenaFight, type Ctx, type Hint, type Ingredient } from './arena'
+import { ARENA_START, FULL_WIN_POINTS, MAX_JOKERS, anchorOf, homecomingFinds, hintsFor, jokerAccount, leaderById, leaderImg, rollWeek, simulate, weekState, fighterOf, type ArenaFight, type Ctx, type Hint, type Ingredient } from './arena'
 import { Celebration, type Cel } from './Celebration'
 import { TeamBar, type Team } from './TeamBar'
 import { Evolution } from './Evolution'
@@ -926,6 +926,7 @@ export default function App() {
           foeTitle={leaderById(snap.arenaWeeks.find((w) => w.week_start === arenaShown.fight.week_start)!.leader).name}
           teamTitle={PEOPLE[arenaShown.fight.person]}
           scene="/arena/arena-hintergrund.webp"
+          leader={leaderImg(leaderById(snap.arenaWeeks.find((w) => w.week_start === arenaShown.fight.week_start)!.leader))}
           result={(won) => (won ? <span className="bt-chip">{jokers.lost.includes(arenaShown.fight.id) ? `Joker-Konto voll: +${FULL_WIN_POINTS} Streak-Punkte` : '+1 Joker'}</span> : null)}
           onDone={closeArena}
         />

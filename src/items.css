@@ -268,3 +268,6 @@
 .ii-dots button { width: 12px; height: 12px; padding: 0; border-radius: 50%; background: #b9add9; border: 2px solid var(--ink); }
 .ii-dots button.on { background: var(--accent); width: 28px; border-radius: 6px; }
 .ii-go { width: 100%; max-width: 420px; }
+.bt-leader { display: block; height: 150px; margin: 4px auto -46px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); transition: transform .6s, filter .6s; transform-origin: bottom center; }
+.bt-leader.beaten { transform: rotate(-12deg) translateY(10px); filter: grayscale(.6) drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+.bt-row.foes.led { position: relative; }

@@ -36,10 +36,12 @@ type Props = {
   scene?: string
   // Was nach dem Ergebnis kommt (Beute, Knöpfe); ohne children ein „Weiter“.
   result?: (won: boolean) => ReactNode
+  // Arenaleiter: steht hinter seinem Team, kippt nach einer Niederlage.
+  leader?: string
   onDone: () => void
 }
 
-export function BattleScene({ battle, foeTitle, teamTitle, scene, result, onDone }: Props) {
+export function BattleScene({ battle, foeTitle, teamTitle, scene, result, leader, onDone }: Props) {
   useBack(onDone)
   const sim = useMemo(() => runBattle(battle), [battle])
   const units = useMemo(() => [...battle.team.map((u, i) => ({ key: `a${i}`, u, side: 0 })), ...battle.foes.map((u, i) => ({ key: `b${i}`, u, side: 1 }))], [battle])
@@ -210,7 +212,8 @@ export function BattleScene({ battle, foeTitle, teamTitle, scene, result, onDone
           <small>{share(0)} %</small>
         </span>
       </div>
-      <div className="bt-row foes">{foes.map((x) => face(x, foes.length === 1 ? Math.round(size * 1.6) : size))}</div>
+      {leader && <img className={`bt-leader${end && sim.won ? ' beaten' : ''}`} src={leader} alt="" />}
+      <div className={`bt-row foes${leader ? ' led' : ''}`}>{foes.map((x) => face(x, foes.length === 1 ? Math.round(size * 1.6) : size))}</div>
       <div className="bt-field">
         <div className="bt-row">{front.map((x) => face(x, size))}</div>
         {back.length > 0 && <span className="bt-label">hinten</span>}
