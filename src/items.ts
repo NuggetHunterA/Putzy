@@ -199,15 +199,22 @@ export const missingPart = (key: string, have: Record<string, number>) => {
 
 // Expeditionen: eigener Wurf je Stufe, Super-Beute bringt zusätzlich ein sicheres Item (Seltenheit wie in der großen Truhe).
 export const EXPEDITION_ITEM: Record<1 | 2 | 3, number> = { 1: 0.15, 2: 0.25, 3: 0.4 }
+const rarity = (key: string, odds: [number, number, number]): Rarity => {
+  const r = chance(key)
+  return r >= odds[0] + odds[1] ? 'epi' : r >= odds[0] ? 'sel' : 'gew'
+}
 export function rollExpeditionItems(id: string, tier: 1 | 2 | 3, isSuper: boolean, have: Record<string, number>) {
   const out: string[] = []
-  const rarity = (key: string, odds: [number, number, number]): Rarity => {
-    const r = chance(key)
-    return r >= odds[0] + odds[1] ? 'epi' : r >= odds[0] ? 'sel' : 'gew'
-  }
   if (chance(`${id}:item`) < EXPEDITION_ITEM[tier]) out.push(pickItem(`${id}:item`, rarity(`${id}:item:seltenheit`, CHESTS.klein.odds), have))
   if (isSuper) out.push(pickItem(`${id}:super-item`, rarity(`${id}:super-item:seltenheit`, CHESTS.gross.odds), have))
   return out
+}
+
+// Beute eines Siegs: Truhe würfeln; Glückspilz-2 im Team gibt mit 10 % ein Extra-Item (Seltenheit wie in der kleinen Truhe).
+export function winChest(key: string, kind: Exclude<ChestKind, 'trophaee'>, chests: Chest[], have: Record<string, number>, lucky: boolean) {
+  const items = rollChest(key, kind, chests, have)
+  if (lucky && chance(`${key}:glueck`) < 0.1) items.push(pickItem(`${key}:glueck`, rarity(`${key}:glueck:seltenheit`, CHESTS.klein.odds), have))
+  return items
 }
 
 // Kleine Truhe beim Abhaken: S 2 %, M 5 %, L 15 %. Einmal-Aufgaben geben keine.

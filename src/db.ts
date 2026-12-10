@@ -74,7 +74,6 @@ export type Snapshot = {
   crafts: Craft[]
   gear: Gear[]
   towerRuns: TowerRun[]
-  towerSeen: { person: Person; run: string }[]
 }
 
 // Einmalige Aufgaben ohne Erledigung.
@@ -142,7 +141,7 @@ export async function load(todayStart: Date, week: string, prev: Done[] | null):
     all<{ person: Person; ref: string }>((a, b) => db().from('arena_seen').select('person, ref').order('person').order('ref').range(a, b)),
     all<JokerUse>((a, b) => db().from('jokers').select('*').order('used_at').order('id').range(a, b)),
     loadDone(todayStart, prev),
-    ITEMS_ON ? loadItems() : { chests: [], crafts: [], gear: [], towerRuns: [], towerSeen: [] },
+    ITEMS_ON ? loadItems() : { chests: [], crafts: [], gear: [], towerRuns: [] },
   ])
   // Eine gelöschte Aufgabe setzt task_id auch in älteren Erledigungen auf null, das sieht das Nachladen nicht.
   const taskIds = new Set(check<Task[]>(tasks).map((t) => t.id))
@@ -185,14 +184,13 @@ export async function load(todayStart: Date, week: string, prev: Done[] | null):
 }
 
 async function loadItems() {
-  const [chests, crafts, gear, towerRuns, towerSeen] = await Promise.all([
+  const [chests, crafts, gear, towerRuns] = await Promise.all([
     all<Chest>((a, b) => db().from('chests').select('*').order('got_at').order('id').range(a, b)),
     all<Craft>((a, b) => db().from('crafts').select('*').order('at').order('id').range(a, b)),
     all<Gear>((a, b) => db().from('gear').select('*').order('monster').order('slot').range(a, b)),
     all<TowerRun>((a, b) => db().from('tower_runs').select('*').order('started_at').order('id').range(a, b)),
-    all<{ person: Person; run: string }>((a, b) => db().from('tower_seen').select('person, run').order('person').order('run').range(a, b)),
   ])
-  return { chests, crafts, gear, towerRuns, towerSeen }
+  return { chests, crafts, gear, towerRuns }
 }
 
 // Supabase liefert höchstens 1000 Zeilen pro Abfrage, deshalb holen wachsende Tabellen seitenweise.
@@ -391,9 +389,6 @@ export async function startTowerRun(r: Omit<TowerRun, 'started_at'>) {
   check(await db().from('tower_runs').insert(r))
 }
 
-export async function markTowerSeen(person: Person, run: string) {
-  check(await db().from('tower_seen').upsert({ person, run }, { ignoreDuplicates: true }))
-}
 
 export async function markNews(person: Person, lastId: number) {
   check(await db().from('news_seen').upsert({ person, last_id: lastId }))

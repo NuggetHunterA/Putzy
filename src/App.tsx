@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Adventure } from './Adventure'
 import { Arena } from './Arena'
+import { BattleScene } from './Battle'
+import { foeUnit, runBattle, teamUnit, type Battle } from './battle'
+import { ChestScene } from './ChestScene'
+import { ITEMS_ON } from './features'
+import { TASK_CHEST, inventory, missingPart, rollExpeditionItems, winChest, type Chest, type Slot } from './items'
+import { ItemsContext, type ItemsCtx } from './ItemsUI'
+import './items.css'
+import type { Pick as LineupPick } from './Lineup'
+import { Tower, towerFoes } from './Tower'
+import { foeMultOf, isGuardian, isOpen as towerOpen, runToday, topFloor } from './tower'
 import { ArenaLeaders } from './ArenaLeaders'
 import { ArenaFightScene, ArenaHints, BrewScene } from './ArenaScenes'
 import './arena.css'
@@ -16,12 +27,12 @@ import { Legend } from './Legend'
 import { eventBonus, eventFor, eventStart } from './events'
 import { EventIntro } from './EventIntro'
 import './events.css'
-import { brewPotion, complete, connect, readCache, saveCache, markArenaSeen, saveArenaWeek, startArenaFight, spendJoker, markBossFightSeen, startBossFight, deleteOneOff, deleteTask, feed, findEgg, hatchEgg, load, markHomecomingSeen, markNews, markSeen, markStampSeen, pickMonster, recallExpedition, saveOneOff, saveStamps, saveTask, saveWeeks, setInterval as saveInterval, startExpedition, subscribe, undo, unlock, type Completion, type Done, type OneOff, type Snapshot, type Task, openOneOffs } from './db'
-import { account, dueEventEgg, EVENT_EGGS, nextEggScene, rollEgg, type Egg } from './eggs'
+import { brewPotion, complete, connect, readCache, saveCache, markArenaSeen, saveArenaWeek, startArenaFight, spendJoker, markBossFightSeen, startBossFight, deleteOneOff, deleteTask, feed, findEgg, hatchEgg, load, markHomecomingSeen, markNews, markSeen, markStampSeen, pickMonster, recallExpedition, saveOneOff, saveStamps, saveTask, saveWeeks, setInterval as saveInterval, startExpedition, subscribe, undo, unlock, equip, unequip, saveCraft, saveChests, openChest, saveBattle, startTowerRun, type Completion, type Done, type OneOff, type Snapshot, type Task, openOneOffs } from './db'
+import { account, chance, dueEventEgg, EVENT_EGGS, nextEggScene, rollEgg, type Egg } from './eggs'
 import { EggScene, type Scene } from './EggScene'
 import { Expeditions } from './Expeditions'
 import './expeditions.css'
-import { FRUITS, areaById, awayMonsters, isHome, eggsToFile, expeditionPoints, rollLoot, unseenHomecomings, type Area, type Expedition, type Fruit } from './expeditions'
+import { FRUITS, areaById, awayMonsters, isAway, isHome, eggsToFile, expeditionPoints, rollLoot, unseenHomecomings, type Area, type Expedition, type Fruit } from './expeditions'
 import { Departure, Homecoming } from './Homecoming'
 import { Home, type Row } from './Home'
 import { Intervals } from './Intervals'
@@ -76,7 +87,7 @@ export default function App() {
   const loaded = ready ? snap : null
   const [live, setLive] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [view, setView] = useState<'home' | 'intervals' | 'pedia' | 'oneoffs' | 'weeks' | 'stamps' | 'expeditions' | 'boss' | 'bosses' | 'arena' | 'leaders'>('home')
+  const [view, setView] = useState<'home' | 'intervals' | 'pedia' | 'oneoffs' | 'weeks' | 'stamps' | 'expeditions' | 'boss' | 'bosses' | 'arena' | 'leaders' | 'adventure' | 'tower'>('home')
   const [cel, setCel] = useState<Cel | null>(null)
   const closeCel = useCallback(() => setCel(null), [])
   // Vollbild gibt es nur bei Level-Up; es startet, wenn der Angriff des Monsters vorbei ist.
@@ -108,6 +119,11 @@ export default function App() {
   // Arena-Kampf oder Brauen, das gerade gezeigt wird (eigenes oder von der anderen Person), und Hinweise beim Abhaken.
   const [arenaShown, setArenaShown] = useState<{ fight: ArenaFight } | { brew: string } | null>(null)
   const closeArena = useCallback(() => setArenaShown(null), [])
+  // Kampf 2.0 (Arena, Boss, Turm), der gerade läuft, und Truhe, die gerade aufgeht.
+  const [battleShown, setBattleShown] = useState<{ battle: Battle; foeTitle: string; teamTitle: string; scene?: string } | null>(null)
+  const closeBattle = useCallback(() => setBattleShown(null), [])
+  const [chestShown, setChestShown] = useState<Chest | null>(null)
+  const closeChest = useCallback(() => setChestShown(null), [])
   const [hints, setHints] = useState<Hint[] | null>(null)
   const closeHints = useCallback(() => setHints(null), [])
   // Team-Bonus im Event: Leiste unten mit den Monstern, die gerade +5 bekommen haben.
@@ -198,33 +214,33 @@ export default function App() {
   // Ab dem Tag danach: Freischaltung zeigen (vor Entwicklungen) und sofort als gesehen merken (Stufe 0).
   const reveal = loaded && person ? unrevealed(loaded.seen, person, loaded.unlocks, today)[0] : undefined
   useEffect(() => {
-    if (!reveal || !person || intro || secret || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown) return
+    if (!reveal || !person || intro || secret || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown || battleShown || chestShown) return
     const seen = { person, monster: reveal.id, stage: 0 }
     setSnap((s) => s && { ...s, seen: [...s.seen, seen] })
     setSecret(reveal)
     markSeen(seen).catch(() => setError('Das hat nicht geklappt. Ich lade neu.')).finally(refresh)
-  }, [reveal, person, intro, secret, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, refresh])
+  }, [reveal, person, intro, secret, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, battleShown, chestShown, refresh])
 
   // Heimkehr: nur auf der Expeditions-Seite, älteste zuerst, sofort als gesehen merken. Gebiets-Eier aus einer
   // Heimkehr, die diese Person noch nicht gesehen hat, warten mit ihrer Ei-Szene bis danach.
   const homecomings = snap && person ? unseenHomecomings(snap.expeditions, snap.expeditionsSeen, person, now) : []
   const homeNext = ready && view === 'expeditions' && !reveal ? homecomings[0] : undefined
   useEffect(() => {
-    if (!homeNext || !person || intro || secret || eggShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown) return
+    if (!homeNext || !person || intro || secret || eggShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown || battleShown || chestShown) return
     setSnap((s) => s && { ...s, expeditionsSeen: [...s.expeditionsSeen, { person, expedition: homeNext.id }] })
     setHomeShown(homeNext)
     markHomecomingSeen(person, homeNext.id).catch(() => setError('Das hat nicht geklappt. Ich lade neu.')).finally(refresh)
-  }, [homeNext, person, intro, secret, eggShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, refresh])
+  }, [homeNext, person, intro, secret, eggShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, battleShown, chestShown, refresh])
   const pendingEggs = new Set(homecomings.map((e) => e.loot.egg))
 
   // Boss-Endkampf der anderen Person: auf der Startseite nachspielen, ältester zuerst, sofort als gesehen merken.
   const fightNext = loaded && person && view === 'home' && !reveal ? unseenFights(loaded.bossFights, loaded.bossFightsSeen, person)[0] : undefined
   useEffect(() => {
-    if (!fightNext || !person || intro || secret || eggShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown) return
+    if (!fightNext || !person || intro || secret || eggShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown || battleShown || chestShown) return
     setSnap((s) => s && { ...s, bossFightsSeen: [...s.bossFightsSeen, { person, fight: fightNext.id }] })
     setFightShown(fightNext)
     markBossFightSeen(person, fightNext.id).catch(() => setError('Das hat nicht geklappt. Ich lade neu.')).finally(refresh)
-  }, [fightNext, person, intro, secret, eggShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, refresh])
+  }, [fightNext, person, intro, secret, eggShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, battleShown, chestShown, refresh])
 
   // Arena: Leiter, Team, Trainingszeiten und Rezept beim ersten Öffnen der Woche auslosen und speichern. Ein Versuch je Woche.
   const arenaDue = loaded && today >= ARENA_START && !loaded.arenaWeeks.some((w) => w.week_start === week) ? week : null
@@ -251,11 +267,21 @@ export default function App() {
   const arenaFightNext = loaded && person && view === 'home' && !reveal && !arenaBrewNext ? loaded.arenaFights.find((f) => f.week_start === week && !arenaSeen(f.id)) : undefined
   const arenaNext = arenaBrewNext ? `brew:${arenaBrewNext.week_start}` : arenaFightNext?.id
   useEffect(() => {
-    if (!arenaNext || !person || intro || secret || eggShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown) return
+    if (!arenaNext || !person || intro || secret || eggShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown || battleShown || chestShown) return
     setSnap((s) => s && { ...s, arenaSeen: [...s.arenaSeen, { person, ref: arenaNext }] })
     setArenaShown(arenaFightNext ? { fight: arenaFightNext } : { brew: arenaBrewNext!.week_start })
     markArenaSeen(person, arenaNext).catch(() => setError('Das hat nicht geklappt. Ich lade neu.')).finally(refresh)
-  }, [arenaNext, person, intro, secret, eggShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, refresh])
+  }, [arenaNext, person, intro, secret, eggShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, battleShown, chestShown, refresh])
+
+  // Truhen: eigene, noch nicht geöffnete nacheinander zeigen und sofort als geöffnet merken.
+  const chestNext = loaded && person && !reveal ? loaded.chests.find((c) => c.person === person && !c.opened_at) : undefined
+  useEffect(() => {
+    if (!chestNext || !person || intro || secret || eggShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown || battleShown || chestShown) return
+    const at = new Date().toISOString()
+    setSnap((s) => s && { ...s, chests: s.chests.map((c) => (c.id === chestNext.id ? { ...c, opened_at: at } : c)) })
+    setChestShown(chestNext)
+    openChest(chestNext.id).catch(() => setError('Das hat nicht geklappt. Ich lade neu.')).finally(refresh)
+  }, [chestNext, person, intro, secret, eggShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, battleShown, chestShown, refresh])
 
   // Gebiets-Eier heimgekehrter Trupps ins Nest legen. Ein Versuch je Ei und Start.
   const toFile = loaded ? eggsToFile(loaded.expeditions, loaded.eggs, now) : []
@@ -274,12 +300,12 @@ export default function App() {
   // Eier: Fund (Stufe -1) und Schlüpfen (Stufe 0) zeigen, nach geheimen Reihen und vor Entwicklungen.
   const eggScene = loaded && person && !reveal && !homeShown ? nextEggScene(loaded.eggs.filter((e) => !pendingEggs.has(e.monster)), loaded.seen, person) : undefined
   useEffect(() => {
-    if (!eggScene || !person || intro || secret || eggShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown) return
+    if (!eggScene || !person || intro || secret || eggShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown || battleShown || chestShown) return
     const seen = { person, monster: eggScene.monster.id, stage: eggScene.kind === 'found' ? -1 : 0 }
     setSnap((s) => s && { ...s, seen: [...s.seen, seen] })
     setEggShown(eggScene)
     markSeen(seen).catch(() => setError('Das hat nicht geklappt. Ich lade neu.')).finally(refresh)
-  }, [eggScene, person, intro, secret, eggShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, refresh])
+  }, [eggScene, person, intro, secret, eggShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, battleShown, chestShown, refresh])
 
   // Streak-Punkte abgeschlossener Wochen, die noch nicht gespeichert sind, festhalten. Einmal pro Woche je Start.
   const points = snap ? weekPoints(week, snap.streakWeeks, snap.tasks, snap.done, snap.jokers) : []
@@ -310,31 +336,31 @@ export default function App() {
   // noch nicht gesehener Stempel ausgelöst hat, warten bis nach seiner Animation.
   const next = loaded && person ? unseen(loaded.seen, person, xpBeforeUnseen(loaded.monsterXp, loaded.stamps, stampsSeen))[0] : undefined
   useEffect(() => {
-    if (!next || !person || intro || reveal || secret || eggScene || eggShown || stampShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown) return
+    if (!next || !person || intro || reveal || secret || eggScene || eggShown || stampShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown || battleShown || chestShown) return
     const seen = { person, monster: next.monster.id, stage: next.stage }
     setSnap((s) => s && { ...s, seen: [...s.seen, seen] })
     setEvo(evolution(next.monster, next.stage))
     markSeen(seen).catch(() => setError('Das hat nicht geklappt. Ich lade neu.')).finally(refresh)
-  }, [next, person, intro, reveal, secret, eggScene, eggShown, stampShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, refresh])
+  }, [next, person, intro, reveal, secret, eggScene, eggShown, stampShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, battleShown, chestShown, refresh])
 
   // Legenden nach den Entwicklungen zeigen und sofort als gesehen merken.
   const legendNext = loaded && person && !next ? unseenLegends(loaded.seen, person, xpBeforeUnseen(loaded.monsterXp, loaded.stamps, stampsSeen))[0] : undefined
   useEffect(() => {
-    if (!legendNext || !person || intro || reveal || secret || eggScene || eggShown || stampShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown) return
+    if (!legendNext || !person || intro || reveal || secret || eggScene || eggShown || stampShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown || battleShown || chestShown) return
     const seen = { person, monster: legendNext.id, stage: LEGEND_STAGE }
     setSnap((s) => s && { ...s, seen: [...s.seen, seen] })
     setLegend(legendNext)
     markSeen(seen).catch(() => setError('Das hat nicht geklappt. Ich lade neu.')).finally(refresh)
-  }, [legendNext, person, intro, reveal, secret, eggScene, eggShown, stampShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, refresh])
+  }, [legendNext, person, intro, reveal, secret, eggScene, eggShown, stampShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, battleShown, chestShown, refresh])
 
   // Stempel nach den Entwicklungen und Legenden zeigen, ältester zuerst, und sofort als gesehen merken.
   const stampNext = loaded && person && !next && !legendNext ? unseenStamps(loaded.stamps, stampsSeen)[0] : undefined
   useEffect(() => {
-    if (!stampNext || !person || intro || reveal || secret || eggScene || eggShown || stampShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown) return
+    if (!stampNext || !person || intro || reveal || secret || eggScene || eggShown || stampShown || evo || legend || cel || attacking || homeShown || departure || fightShown || arenaShown || battleShown || chestShown) return
     setSnap((s) => s && { ...s, stampsSeen: [...s.stampsSeen, { person, stamp: stampNext.id }] })
     setStampShown(stampNext)
     markStampSeen(person, stampNext.id).catch(() => setError('Das hat nicht geklappt. Ich lade neu.')).finally(refresh)
-  }, [stampNext, person, intro, reveal, secret, eggScene, eggShown, stampShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, refresh])
+  }, [stampNext, person, intro, reveal, secret, eggScene, eggShown, stampShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, battleShown, chestShown, refresh])
 
   // Was ist neu: Wer noch keinen Stand hat, startet still beim aktuellen, sonst gäbe es alles als neu.
   const seeNews = useCallback(
@@ -398,13 +424,37 @@ export default function App() {
   const bank = konto.total
   const boss = bossState(now, snap.done, snap.bossFights)
   // Die Box kommt erst auf der Startseite, wenn Monsterwahl, Freischaltungen und Entwicklungen durch sind.
-  const news = myPick && view === 'home' && !intro && !reveal && !secret && !eggScene && !eggShown && !next && !stampNext && !stampShown && !legendNext && !legend && !evo && !cel && !attacking && !homeShown && !departure && !fightNext && !fightShown && !arenaNext && !arenaShown ? unread(newsSeen) : []
+  const news = myPick && view === 'home' && !intro && !reveal && !secret && !eggScene && !eggShown && !next && !stampNext && !stampShown && !legendNext && !legend && !evo && !cel && !attacking && !homeShown && !departure && !fightNext && !fightShown && !arenaNext && !arenaShown && !battleShown && !chestShown && !chestNext ? unread(newsSeen) : []
 
   // Arena der Woche: Stand aus Erledigungen, Expeditionen und Früchten.
   const arenaWeek = today >= ARENA_START ? snap.arenaWeeks.find((w) => w.week_start === week) : undefined
   const arenaCtx: Ctx | undefined = arenaWeek && { week: arenaWeek, now, tasks: snap.tasks, done: snap.done, jokers: snap.jokers, expeditions: snap.expeditions, feedings: snap.feedings, monsterXp: snap.monsterXp }
   const arena = arenaCtx && weekState(arenaCtx, snap.arenaBrews)
   const myArenaFight = arenaWeek && snap.arenaFights.find((f) => f.week_start === week && f.person === person)
+
+  // Items: Bestand aus Truhen, heimgekehrten Expeditionen und Werkstatt.
+  const inv = inventory(snap.chests, snap.crafts, snap.expeditions.filter((e) => isHome(e, now)).flatMap((e) => e.loot.items ?? []))
+  const onEquip = (monster: string, slot: Slot, item: string) => {
+    setSnap((s) => s && { ...s, gear: [...s.gear.filter((g) => g.item !== item && !(g.monster === monster && g.slot === slot)), { monster, slot, item }] })
+    run(equip({ monster, slot, item }))
+  }
+  const onUnequip = (monster: string, slot: Slot) => {
+    setSnap((s) => s && { ...s, gear: s.gear.filter((g) => !(g.monster === monster && g.slot === slot)) })
+    run(unequip(monster, slot))
+  }
+  const onCraft = (item: string, kind: 'stern' | 'zerlegt') => {
+    setSnap((s) => s && { ...s, crafts: [...s.crafts, { id: crypto.randomUUID(), item, kind, person, at: new Date().toISOString() }] })
+    run(saveCraft({ item, kind, person }))
+  }
+  const itemsCtx: ItemsCtx = { inv, gear: snap.gear, monsters, monsterXp: snap.monsterXp, onEquip, onUnequip, onCraft }
+  const away = awayMonsters(snap.expeditions, now)
+  const tower = { open: towerOpen(monsters, snap.monsterXp), top: topFloor(snap.towerRuns), free: !runToday(snap.towerRuns, person, today), name: PEOPLE[person] }
+  // Neue Truhen anlegen (optimistisch) und speichern.
+  const newChests = (list: Omit<Chest, 'got_at' | 'opened_at'>[]) => {
+    const at = new Date().toISOString()
+    setSnap((s) => s && { ...s, chests: [...s.chests, ...list.map((c) => ({ ...c, got_at: at, opened_at: null }))] })
+    return list.length ? saveChests(list) : Promise.resolve()
+  }
 
   // Abhaken: XP mit Element- und Event-Bonus, Level-Up merken, dann speichern (save bekommt Monster, XP und Team-Bonus).
   // find: Wurf für ein Ei (Schlüssel, Element der Aufgabe, ihr Name), gespeichert nach der Erledigung.
@@ -433,8 +483,11 @@ export default function App() {
     const found = arenaCtx ? hintsFor(arenaCtx, snap.arenaBrews, { ...ref, monster: monster.id, person, xp, done_at: new Date().toISOString() }) : []
     if (found.length > 0) setHints(found)
     const egg = rollEgg(find.key, find.element, snap.eggs)
+    // Kleine Truhe mit geringer Chance je nach Aufwand, nicht bei einmaligen Aufgaben.
+    const chestRef = `aufgabe:${find.key}`
+    const chest = ITEMS_ON && work && chance(chestRef) < TASK_CHEST[work.effort] ? { id: crypto.randomUUID(), ref: chestRef, kind: 'klein' as const, items: winChest(chestRef, 'klein', snap.chests, inv.found, false), person } : null
     run(
-      save({ monster: monster.id, xp, team: crew.map((m) => m.id), team_xp: crew.length > 0 ? TEAM_BONUS : 0 }).then(() => egg ? findEgg({ monster: egg, found_by: person, found_task: find.task }) : undefined, (e) => {
+      save({ monster: monster.id, xp, team: crew.map((m) => m.id), team_xp: crew.length > 0 ? TEAM_BONUS : 0 }).then(() => Promise.all([egg ? findEgg({ monster: egg, found_by: person, found_task: find.task }) : undefined, chest ? newChests([chest]) : undefined]), (e) => {
         pendingCel.current = null
         // 23505: Die andere Person hat die Aufgabe heute schon abgehakt. Das Neuladen zeigt, wer.
         if (e?.code === '23505') return setError('Das war heute schon erledigt.')
@@ -495,6 +548,7 @@ export default function App() {
       ends_at: new Date(start.getTime() + area.hours * 3_600_000).toISOString(),
       loot: rollLoot(id, area, trupp, snap.monsterXp, snap.eggs, snap.expeditions),
     }
+    if (ITEMS_ON) e.loot.items = rollExpeditionItems(id, area.tier, e.loot.tier === 'super', inv.found)
     setSnap({ ...snap, expeditions: [...snap.expeditions, { ...e, recalled_at: null }] })
     setDeparture({ ...e, recalled_at: null })
     run(startExpedition(e))
@@ -572,6 +626,37 @@ export default function App() {
     )
   }
 
+  // Turm: Ergebnis jetzt rechnen, Versuch, Aufstellung und Beute speichern. Ein Versuch je Person und Tag.
+  const onTowerFight = (floor: number, picks: LineupPick[]) => {
+    const id = crypto.randomUUID()
+    const team = picks.map((p) => teamUnit(monsterById(p.id), snap.monsterXp, snap.gear, inv, p.row))
+    const battle: Battle = { id, kind: 'turm', team, foes: towerFoes(floor).map((f) => foeUnit(f)), options: { foeMult: foeMultOf(floor) } }
+    const won = runBattle(battle).won
+    const repeat = floor <= topFloor(snap.towerRuns)
+    const lucky = team.some((u) => (u.sets.glueckspilz ?? 0) >= 2)
+    const ref = repeat ? `turm:${floor}:${today}:${person}:wh` : `turm:${floor}`
+    const loot: Omit<Chest, 'got_at' | 'opened_at'>[] = []
+    if (won) {
+      const kind = !repeat && isGuardian(floor) ? 'waechter' : 'klein'
+      const items = winChest(ref, kind, snap.chests, inv.found, lucky)
+      if (repeat && isGuardian(floor) && chance(`${ref}:teil`) < 0.2) items.push(missingPart(ref, inv.found))
+      loot.push({ id: crypto.randomUUID(), ref, kind, items, person })
+    }
+    const tr = { id, person, day: today, floor, won }
+    setSnap((s) => s && { ...s, towerRuns: [...s.towerRuns, { ...tr, started_at: new Date().toISOString() }] })
+    setBattleShown({ battle, foeTitle: `Etage ${floor}`, teamTitle: PEOPLE[person], scene: '/expedition/kulisse-keller.webp' })
+    run(
+      startTowerRun(tr).then(
+        () => saveBattle(battle).then(() => newChests(loot)),
+        (e) => {
+          setBattleShown(null)
+          if (e?.code === '23505') return setError('Du warst heute schon im Turm.')
+          throw e
+        },
+      ),
+    )
+  }
+
   // Brauen: mit Meisterzutat, wenn sie gefunden ist.
   const onBrew = () => {
     if (!arena) return
@@ -633,8 +718,12 @@ export default function App() {
     run(deleteTask(task.id))
   }
 
+  const back = () => setView(ITEMS_ON ? 'adventure' : 'home')
+  const homecomingCount = homecomings.length
+  const adventureHot = homecomingCount > 0 || (!!arena && !myArenaFight) || (tower.open && tower.free)
+  const adventureSub = homecomingCount > 0 ? 'Trupp ist zurück!' : arena && !myArenaFight ? 'Arena-Kampf offen' : tower.open && tower.free ? 'Turm-Versuch frei' : 'Expeditionen · Arena · Turm'
   return (
-    <>
+    <ItemsContext.Provider value={itemsCtx}>
       {/* Bis frische Daten da sind, lässt sich der gemerkte Stand nur anschauen. */}
       <div inert={!ready} style={{ display: 'contents' }}>
         {!myPick && reviewed !== week ? (
@@ -677,8 +766,21 @@ export default function App() {
           <Boss s={boss} snap={snap} person={person} monsters={monsters} now={now} onBack={() => setView('home')} onFight={onFight} onReplay={setFightShown} />
         ) : view === 'bosses' ? (
           <Bosses snap={snap} now={now} onBack={() => setView('pedia')} onReplay={setFightShown} />
+        ) : view === 'adventure' ? (
+          <Adventure
+            homecomings={homecomingCount}
+            away={snap.expeditions.filter((e) => isAway(e, now)).length}
+            arena={arena ? { leader: arena.leader, fight: myArenaFight } : null}
+            tower={tower}
+            onBack={() => setView('home')}
+            onExpeditions={() => setView('expeditions')}
+            onArena={() => setView('arena')}
+            onTower={() => setView('tower')}
+          />
+        ) : view === 'tower' ? (
+          <Tower person={person} monsters={monsters} monsterXp={snap.monsterXp} away={away} runs={snap.towerRuns} now={now} onBack={back} onFight={onTowerFight} />
         ) : view === 'arena' && arenaWeek && arenaCtx && arena ? (
-          <Arena snap={snap} person={person} monsters={monsters} now={now} week={arenaWeek} ctx={arenaCtx} s={arena} jokers={jokers.balance} onBack={() => setView('home')} onFight={onArenaFight} onBrew={onBrew} onReplay={(f) => setArenaShown({ fight: f })} />
+          <Arena snap={snap} person={person} monsters={monsters} now={now} week={arenaWeek} ctx={arenaCtx} s={arena} jokers={jokers.balance} onBack={back} onFight={onArenaFight} onBrew={onBrew} onReplay={(f) => setArenaShown({ fight: f })} />
         ) : view === 'leaders' ? (
           <ArenaLeaders snap={snap} monsters={monsters} onBack={() => setView('pedia')} />
         ) : view === 'pedia' ? (
@@ -696,7 +798,7 @@ export default function App() {
             onArena={() => setView('leaders')}
           />
         ) : view === 'expeditions' ? (
-          <Expeditions snap={snap} monsters={monsters} now={now} onBack={() => setView('home')} onStart={onStartExpedition} onRecall={onRecall} onFeed={onFeed} />
+          <Expeditions snap={snap} monsters={monsters} now={now} onBack={back} onStart={onStartExpedition} onRecall={onRecall} onFeed={onFeed} />
         ) : view === 'stamps' ? (
           <Stamps snap={snap} facts={facts!} onBack={() => setView('pedia')} />
         ) : view === 'weeks' ? (
@@ -723,6 +825,7 @@ export default function App() {
             onArena={() => setView('arena')}
             jokers={jokers.balance}
             onJoker={onJoker}
+            adventure={ITEMS_ON ? { sub: adventureSub, hot: adventureHot, onOpen: () => setView('adventure') } : undefined}
           />
         )}
       </div>
@@ -764,7 +867,9 @@ export default function App() {
       )}
       {hints && <ArenaHints hints={hints} onDone={closeHints} />}
       {eggShown && <EggScene scene={eggShown} person={person} canPick={!myPick} onDone={closeEgg} />}
-    </>
+      {battleShown && <BattleScene battle={battleShown.battle} foeTitle={battleShown.foeTitle} teamTitle={battleShown.teamTitle} scene={battleShown.scene} onDone={closeBattle} />}
+      {chestShown && <ChestScene chest={chestShown} isNew={(id) => (inv.found[id] ?? 0) - chestShown.items.filter((x) => x === id).length <= 0} onDone={closeChest} />}
+    </ItemsContext.Provider>
   )
 }
 

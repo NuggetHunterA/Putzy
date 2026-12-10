@@ -430,7 +430,7 @@ function Fight({ monsters, snap, now, s, week, other, onFight }: { monsters: Mon
 }
 
 // Team-Auswahl als Blatt von unten: ▲ im Vorteil gegen sein Team, ▼ im Nachteil. Monster auf Expedition sind unterwegs.
-function TeamSheet({ monsters, away, xp, foes, size, ids: start, onDone }: { monsters: Monster[]; away: Set<string>; xp: Record<string, number>; foes: Fighter[]; size: number; ids: string[]; onDone: (ids: string[]) => void }) {
+export function TeamSheet({ monsters, away, xp, foes, size, ids: start, against = 'sein Team', onDone }: { monsters: Monster[]; away: Set<string>; xp: Record<string, number>; foes: Fighter[]; size: number; ids: string[]; against?: string; onDone: (ids: string[]) => void }) {
   const [ids, setIds] = useState(start)
   const close = () => onDone(ids.length > 0 ? ids : start)
   useBack(close)
@@ -447,7 +447,7 @@ function TeamSheet({ monsters, away, xp, foes, size, ids: start, onDone }: { mon
           </small>
         </h3>
         <div className="legend">
-          <span>▲ im Vorteil gegen sein Team</span>
+          <span>▲ im Vorteil gegen {against}</span>
           <span>▼ im Nachteil</span>
         </div>
         <div className="pickgrid">

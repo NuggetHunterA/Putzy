@@ -263,13 +263,6 @@ create table tower_runs (
   unique (person, day)
 );
 
--- tower_seen: wer welchen Turm-Kampf schon gesehen hat (für den Kampf der anderen Person).
-create table tower_seen (
-  person text not null check (person in ('adrian', 'ulrike')),
-  run uuid not null references tower_runs (id) on delete cascade,
-  primary key (person, run)
-);
-
 -- XP aus Erledigungen, Team-Boni und Stempel-Boni.
 create view monster_xp with (security_invoker = true) as
   select monster, sum(xp)::int as xp from (
@@ -309,7 +302,6 @@ alter table crafts enable row level security;
 alter table gear enable row level security;
 alter table battles enable row level security;
 alter table tower_runs enable row level security;
-alter table tower_seen enable row level security;
 
 create policy household on tasks for all to anon using (true) with check (true);
 create policy household on completions for all to anon using (true) with check (true);
@@ -337,10 +329,9 @@ create policy household on crafts for all to anon using (true) with check (true)
 create policy household on gear for all to anon using (true) with check (true);
 create policy household on battles for all to anon using (true) with check (true);
 create policy household on tower_runs for all to anon using (true) with check (true);
-create policy household on tower_seen for all to anon using (true) with check (true);
 
 -- Neue Tabellen bekommen ab 30.10.2026 keinen API-Zugriff mehr automatisch, daher ausdrücklich.
-grant select, insert, update, delete on tasks, completions, oneoffs, picks, seen, news_seen, unlocks, eggs, streak_weeks, stamps, stamps_seen, expeditions, expeditions_seen, feedings, boss_fights, boss_fights_seen, arena_weeks, arena_fights, arena_brews, arena_seen, jokers, chests, crafts, gear, battles, tower_runs, tower_seen to anon;
+grant select, insert, update, delete on tasks, completions, oneoffs, picks, seen, news_seen, unlocks, eggs, streak_weeks, stamps, stamps_seen, expeditions, expeditions_seen, feedings, boss_fights, boss_fights_seen, arena_weeks, arena_fights, arena_brews, arena_seen, jokers, chests, crafts, gear, battles, tower_runs to anon;
 grant select on task_last_done, monster_xp, monster_stats to anon;
 
 alter publication supabase_realtime add table tasks, completions, oneoffs, picks, seen, unlocks, eggs, stamps, expeditions, feedings, boss_fights, arena_weeks, arena_fights, arena_brews, jokers, chests, crafts, gear, tower_runs;

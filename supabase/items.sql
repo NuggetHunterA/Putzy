@@ -52,32 +52,22 @@ create table if not exists tower_runs (
   unique (person, day)
 );
 
--- tower_seen: wer welchen Turm-Kampf schon gesehen hat (für den Kampf der anderen Person).
-create table if not exists tower_seen (
-  person text not null check (person in ('adrian', 'ulrike')),
-  run uuid not null references tower_runs (id) on delete cascade,
-  primary key (person, run)
-);
-
 alter table chests enable row level security;
 alter table crafts enable row level security;
 alter table gear enable row level security;
 alter table battles enable row level security;
 alter table tower_runs enable row level security;
-alter table tower_seen enable row level security;
 drop policy if exists household on chests;
 drop policy if exists household on crafts;
 drop policy if exists household on gear;
 drop policy if exists household on battles;
 drop policy if exists household on tower_runs;
-drop policy if exists household on tower_seen;
 create policy household on chests for all to anon using (true) with check (true);
 create policy household on crafts for all to anon using (true) with check (true);
 create policy household on gear for all to anon using (true) with check (true);
 create policy household on battles for all to anon using (true) with check (true);
 create policy household on tower_runs for all to anon using (true) with check (true);
-create policy household on tower_seen for all to anon using (true) with check (true);
-grant select, insert, update, delete on chests, crafts, gear, battles, tower_runs, tower_seen to anon;
+grant select, insert, update, delete on chests, crafts, gear, battles, tower_runs to anon;
 
 do $$
 declare t text;

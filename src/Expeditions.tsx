@@ -1,5 +1,6 @@
 // Expeditionen: Karte des Hauses mit allen Gebieten, laufende Trupps, Logbuch und Fruchtkorb.
 // Offenes Gebiet antippen: Trupp zusammenstellen. Gesperrtes Gebiet antippen: Blatt mit der genauen Bedingung.
+import { scrapFruits } from './items'
 import { useRef, useState, type ReactNode } from 'react'
 import { useBack } from './back'
 import type { Snapshot } from './db'
@@ -40,7 +41,7 @@ export function Expeditions({ snap, monsters, now, onBack, onStart, onRecall, on
   const xp = snap.monsterXp
   const away = snap.expeditions.filter((e) => isAway(e, now))
   const slots = truppSlots(monsters, xp)
-  const fruits = basket(snap.expeditions, snap.feedings, now)
+  const fruits = basket(snap.expeditions, snap.feedings, now, scrapFruits(snap.crafts))
 
   if (picking) return <TruppPick area={picking} snap={snap} monsters={monsters} now={now} free={slots - away.length} onBack={() => setPicking(null)} onStart={(t) => {
     setPicking(null)
@@ -565,7 +566,7 @@ function Chance({ name, p, max, color, why }: { name: string; p: number; max: nu
 
 function Basket({ snap, monsters, now, onBack, onFeed }: { snap: Snapshot; monsters: Monster[]; now: Date; onBack: () => void; onFeed: (m: Monster, f: Fruit) => void }) {
   useBack(onBack)
-  const fruits = basket(snap.expeditions, snap.feedings, now)
+  const fruits = basket(snap.expeditions, snap.feedings, now, scrapFruits(snap.crafts))
   const [fruit, setFruit] = useState<Fruit>(() => FRUIT_ORDER.find((f) => fruits[f] > 0) ?? 'beere')
   const xp = snap.monsterXp
   const cap = fruitCap(xp)
