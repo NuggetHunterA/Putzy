@@ -23,11 +23,13 @@ type Props = {
   foeUnits: (team: BattleUnit[]) => BattleUnit[] | ((seed: string) => BattleUnit[])
   options: Options
   against: string
+  // Boss: Siegchance in Prozent statt nur leicht, ausgeglichen, schwer.
+  percent?: boolean
 }
 
 export const VERDICT_TEXT = { leicht: 'Leicht', ausgeglichen: 'Ausgeglichen', schwer: 'Schwer' } as const
 
-export function Lineup({ monsters, away, foes, size, team, onTeam, foeUnits, options, against }: Props) {
+export function Lineup({ monsters, away, foes, size, team, onTeam, foeUnits, options, against, percent }: Props) {
   const ctx = useContext(ItemsContext)!
   const xp = ctx.monsterXp
   const [picking, setPicking] = useState(false)
@@ -89,7 +91,7 @@ export function Lineup({ monsters, away, foes, size, team, onTeam, foeUnits, opt
       <span className="bhint">▲ im Vorteil · ▼ im Nachteil gegen {against}. Monster antippen: wechseln, nach vorne oder hinten schieben, Ausrüstung ändern.</span>
       <div className="lu-verdict">
         <b>Einschätzung</b>
-        <span className={`lu-v ${v}`}>{team.length ? VERDICT_TEXT[v] : '–'}</span>
+        <span className={`lu-v ${v}`}>{!team.length ? '–' : percent ? `${Math.round(p * 100)} % Sieg` : VERDICT_TEXT[v]}</span>
       </div>
       {picking && (
         <TeamSheet

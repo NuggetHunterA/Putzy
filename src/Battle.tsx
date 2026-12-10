@@ -210,7 +210,7 @@ export function BattleScene({ battle, foeTitle, teamTitle, scene, result, onDone
           <small>{share(0)} %</small>
         </span>
       </div>
-      <div className="bt-row foes">{foes.map((x) => face(x, size))}</div>
+      <div className="bt-row foes">{foes.map((x) => face(x, foes.length === 1 ? Math.round(size * 1.6) : size))}</div>
       <div className="bt-field">
         <div className="bt-row">{front.map((x) => face(x, size))}</div>
         {back.length > 0 && <span className="bt-label">hinten</span>}
