@@ -1,9 +1,10 @@
 // Kampf 2.0: rein rechnerisch und mit festem Zufall, damit Kampf-Bildschirm und Balancing-Simulation dasselbe rechnen.
 // Jedes Monster füllt seine Zugleiste mit seinem Tempo. Wer 100 erreicht, handelt. Jede Aktion lädt Energie, bei 100
-// kommt die Spezialattacke. Konzept: Plan „Items und Kampf 2.0“.
+// kommt die Spezialattacke (nach zwei normalen Angriffen). Konzept: Plan „Items und Kampf 2.0“.
 import { chance } from './eggs'
 import { BEATS } from './expeditions'
 import type { Element, MonsterElement } from './game'
+import type { Effect } from './items'
 
 export type Stat = 'lp' | 'atk' | 'def' | 'spd' | 'crit'
 export type Stats = Record<Stat, number>
@@ -18,6 +19,8 @@ export type Unit = {
   stats: Stats
   row: Row
   sets: Partial<Record<SetId, number>>
+  // Wirkungen der Boss-Trophäen (src/items.ts).
+  effects?: Effect[]
 }
 
 // Grundwerte aus dem Level. LP und Angriff wie bisher in der Arena.
@@ -55,6 +58,7 @@ export const setVar = (v: number) => (VAR = v)
 export type Options = { advantage?: number; foeMult?: number; teamShield?: number; atkMult?: number; lpMult?: number; theirs?: number; maxActions?: number }
 
 type Live = Unit & {
+  key: string
   side: 0 | 1
   max: number
   hp: number
@@ -69,28 +73,70 @@ type Live = Unit & {
   slow: number
   blind: boolean
   attacks: number
+  turns: number
   saved: boolean
+  revived: boolean
+  dodge: number
+  stuck: boolean
 }
 
+// Kämpfer im Ablauf: a0, a1 … für euer Team, b0, b1 … für die Gegner (Reihenfolge wie übergeben).
+export type Status = 'brand' | 'gift' | 'langsam' | 'blind' | 'schild' | 'fest'
 export type Event =
+  | { kind: 'act'; who: string; special: boolean }
+  | { kind: 'ready'; who: string }
   | { kind: 'hit'; from: string; to: string; damage: number; crit: boolean; special: boolean; down: boolean }
   | { kind: 'heal'; to: string; amount: number }
-  | { kind: 'status'; to: string; status: 'brand' | 'gift' | 'langsam' | 'blind' | 'schild' }
+  | { kind: 'status'; to: string; status: Status }
   | { kind: 'tick'; to: string; damage: number; status: 'brand' | 'gift'; down: boolean }
   | { kind: 'miss'; from: string; to: string }
+  | { kind: 'skip'; who: string }
 
 export function fight(seed: string, team: Unit[], foes: Unit[], o: Options = {}) {
   let n = 0
   const roll = () => chance(`kampf:${seed}:${n++}`)
-  const live = (u: Unit, side: 0 | 1): Live => {
+  const live = (u: Unit, side: 0 | 1, i: number): Live => {
     const mult = side === 1 ? (o.foeMult ?? 1) : 1
-    const stats = { ...u.stats, lp: u.stats.lp * mult * (side === 0 ? (o.lpMult ?? 1) : 1), atk: u.stats.atk * mult * (side === 0 ? (o.atkMult ?? 1) : 1), def: u.stats.def * mult }
+    // Großputz-2: +15 % LP und Abwehr, Polierglanz-2: +10 Krit.
+    const tank = (u.sets.grossputz ?? 0) >= 2 ? 1.15 : 1
+    const stats = {
+      ...u.stats,
+      lp: u.stats.lp * mult * tank * (side === 0 ? (o.lpMult ?? 1) : 1),
+      atk: u.stats.atk * mult * (side === 0 ? (o.atkMult ?? 1) : 1),
+      def: u.stats.def * mult * tank,
+      crit: u.stats.crit + ((u.sets.polierglanz ?? 0) >= 2 ? 10 : 0),
+    }
     const max = Math.round(stats.lp)
-    const shield = side === 0 ? max * ((o.teamShield ?? 0) + (u.sets.seifenblasen! >= 2 ? 0.1 : 0)) : 0
-    return { ...u, stats, side, max, hp: max, gauge: roll() * 50, energy: 0, shield, burn: 0, burnDmg: 0, poisonDmg: 0, poison: 0, poisonTurns: 0, slow: 0, blind: false, attacks: 0, saved: false }
+    const shield = side === 0 ? max * ((o.teamShield ?? 0) + ((u.sets.seifenblasen ?? 0) >= 2 ? 0.1 : 0)) : 0
+    const has = (e: Effect) => !!u.effects?.includes(e)
+    return {
+      ...u,
+      key: `${side === 0 ? 'a' : 'b'}${i}`,
+      stats,
+      side,
+      max,
+      hp: max,
+      gauge: has('summkappe') ? 100 : roll() * 50,
+      energy: 0,
+      shield,
+      burn: 0,
+      burnDmg: 0,
+      poisonDmg: 0,
+      poison: 0,
+      poisonTurns: 0,
+      slow: 0,
+      blind: false,
+      attacks: 0,
+      turns: 0,
+      saved: false,
+      revived: false,
+      dodge: has('schlierenspiegel') ? 2 : 0,
+      stuck: false,
+    }
   }
-  const all = [...team.map((u) => live(u, 0)), ...foes.map((u) => live(u, 1))]
+  const all = [...team.map((u, i) => live(u, 0, i)), ...foes.map((u, i) => live(u, 1, i))]
   const events: Event[] = []
+  const has = (u: Live, e: Effect) => !!u.effects?.includes(e)
   const alive = (side: 0 | 1) => all.filter((u) => u.side === side && u.hp > 0)
   const set = (u: Live, id: SetId, k: number) => (u.sets[id] ?? 0) >= k
 
@@ -106,9 +152,17 @@ export function fight(seed: string, team: Unit[], foes: Unit[], o: Options = {})
   const damage = (a: Live, t: Live, pct: number, special: boolean, ignoreDef = false) => {
     if (a.blind) {
       a.blind = false
-      if (roll() < 0.5) return events.push({ kind: 'miss', from: a.id, to: t.id }), 0
+      if (roll() < 0.5) {
+        events.push({ kind: 'miss', from: a.key, to: t.key })
+        return 0
+      }
     }
-    const crit = roll() * 100 < a.stats.crit
+    if (t.dodge > 0) {
+      t.dodge--
+      events.push({ kind: 'miss', from: a.key, to: t.key })
+      return 0
+    }
+    const crit = roll() * 100 < a.stats.crit + (t.burn > 0 && has(a, 'grillzange') ? 25 : 0)
     const adv = a.side === 0 ? (o.advantage ?? 1.25) : 1.25
     let d = a.stats.atk * pct * factor(a.elements, t.elements, adv) * (1 - VAR + 2 * VAR * roll()) * (crit ? 1.5 : 1)
     if (!ignoreDef) d *= 50 / (50 + t.stats.def)
@@ -123,57 +177,99 @@ export function fight(seed: string, team: Unit[], foes: Unit[], o: Options = {})
       t.saved = true
       t.hp = 1
     }
-    events.push({ kind: 'hit', from: a.id, to: t.id, damage: d, crit, special, down: t.hp === 0 })
+    events.push({ kind: 'hit', from: a.key, to: t.key, damage: d, crit, special, down: t.hp === 0 })
+    if (t.hp === 0) revive(t)
+    if (has(t, 'funkenwolle') && a.hp > 0) {
+      const back = Math.max(1, Math.round(d * 0.15))
+      a.hp = Math.max(0, a.hp - back)
+      events.push({ kind: 'hit', from: t.key, to: a.key, damage: back, crit: false, special: false, down: a.hp === 0 })
+      if (a.hp === 0) revive(a)
+    }
+    if (has(a, 'klebeloeffel') && t.hp > 0 && roll() < 0.15) {
+      t.stuck = true
+      events.push({ kind: 'status', to: t.key, status: 'fest' })
+    }
     if (set(a, 'staubsauger', 2)) heal(a, d * 0.08)
     if (t.hp === 0 && set(a, 'staubsauger', 3)) heal(a, a.max * 0.15)
     if (set(a, 'grillmeister', 2) && roll() < 0.2) burn(a, t)
     if (set(a, 'kompost', 2) && roll() < 0.2) poison(a, t)
-    if (crit && set(a, 'polierglanz', 3)) {
+    if (crit && set(a, 'polierglanz', 3) && t.hp > 0) {
       t.blind = true
-      events.push({ kind: 'status', to: t.id, status: 'blind' })
+      events.push({ kind: 'status', to: t.key, status: 'blind' })
     }
     return d
   }
   const heal = (u: Live, amount: number) => {
     const a = Math.round(Math.min(u.max - u.hp, amount))
-    if (a <= 0) return
+    if (a <= 0 || u.hp <= 0) return
     u.hp += a
-    events.push({ kind: 'heal', to: u.id, amount: a })
+    events.push({ kind: 'heal', to: u.key, amount: a })
+  }
+  // Schleimkugel: einmal pro Kampf mit 30 % LP wieder aufstehen.
+  const revive = (u: Live) => {
+    if (!has(u, 'schleimkugel') || u.revived) return
+    u.revived = true
+    u.hp = Math.round(u.max * 0.3)
+    events.push({ kind: 'heal', to: u.key, amount: u.hp })
   }
   // Brand und Gift richten sich nach dem Angriff dessen, der sie setzt, nicht nach den LP des Ziels (sonst wären Bosse zu leicht).
-  const burn = (a: Live, t: Live) => ((t.burn = 3), (t.burnDmg = a.stats.atk * 0.4 * (set(a, 'grillmeister', 3) ? 2 : 1)), events.push({ kind: 'status', to: t.id, status: 'brand' }))
-  const poison = (a: Live, t: Live) => ((t.poison = Math.min(3, t.poison + 1)), (t.poisonDmg = a.stats.atk * 0.25), (t.poisonTurns = 3), events.push({ kind: 'status', to: t.id, status: 'gift' }))
+  const burn = (a: Live, t: Live) => {
+    t.burn = 3
+    t.burnDmg = a.stats.atk * 0.4 * (set(a, 'grillmeister', 3) ? 2 : 1)
+    events.push({ kind: 'status', to: t.key, status: 'brand' })
+  }
+  const poison = (a: Live, t: Live) => {
+    t.poison = Math.min(3, t.poison + 1)
+    t.poisonDmg = a.stats.atk * 0.25
+    t.poisonTurns = 3
+    events.push({ kind: 'status', to: t.key, status: 'gift' })
+  }
+  const slow = (t: Live) => {
+    t.slow = 2
+    events.push({ kind: 'status', to: t.key, status: 'langsam' })
+  }
+  const blind = (t: Live) => {
+    t.blind = true
+    events.push({ kind: 'status', to: t.key, status: 'blind' })
+  }
 
+  // Spezialattacke nach dem ersten Element, Stufe 2 und 3 machen sie stärker. Konfettikanone: trifft alle Gegner
+  // (Wasser heilt dann alle eigenen um die Hälfte).
   const special = (a: Live) => {
     const m = 1 + 0.25 * a.stage
-    const t = target(a.side)
     const e = a.elements[0]
+    const wide = has(a, 'konfettikanone')
     if (e === 'wasser') {
-      const ally = alive(a.side).reduce((x, y) => (y.hp / y.max < x.hp / x.max ? y : x))
-      heal(ally, ally.max * 0.2 * m)
-    } else if (e === 'feuer') {
-      damage(a, t, 1.5 * m, true)
-      burn(a, t)
-    } else if (e === 'natur') {
-      damage(a, t, 1.2 * m, true)
-      poison(a, t)
-    } else if (e === 'luft') {
-      damage(a, t, 0.7 * m, true)
-      if (t.hp > 0) damage(a, t, 0.7 * m, true)
-      t.slow = 2
-      events.push({ kind: 'status', to: t.id, status: 'langsam' })
-    } else if (e === 'licht') {
-      damage(a, t, 1.2 * m, true)
-      t.blind = true
-      events.push({ kind: 'status', to: t.id, status: 'blind' })
-    } else damage(a, t, 1.8 * m, true, true)
-    // Zweites Element: dessen Zustand kommt dazu.
-    const second = a.elements[1]
-    if (second && t.hp > 0) {
-      if (second === 'feuer') burn(a, t)
-      if (second === 'natur') poison(a, t)
-      if (second === 'luft') t.slow = 2
-      if (second === 'licht') t.blind = true
+      if (wide) for (const u of alive(a.side)) heal(u, u.max * 0.1 * m)
+      else {
+        const ally = alive(a.side).reduce((x, y) => (y.hp / y.max < x.hp / x.max ? y : x))
+        heal(ally, ally.max * 0.2 * m)
+      }
+    }
+    const targets = e === 'wasser' ? [] : wide ? alive(a.side === 0 ? 1 : 0) : [target(a.side)]
+    for (const t of targets) {
+      if (e === 'feuer') {
+        damage(a, t, 1.5 * m, true)
+        if (t.hp > 0) burn(a, t)
+      } else if (e === 'natur') {
+        damage(a, t, 1.2 * m, true)
+        if (t.hp > 0) poison(a, t)
+      } else if (e === 'luft') {
+        damage(a, t, 0.7 * m, true)
+        if (t.hp > 0) damage(a, t, 0.7 * m, true)
+        if (t.hp > 0) slow(t)
+      } else if (e === 'licht') {
+        damage(a, t, 1.2 * m, true)
+        if (t.hp > 0) blind(t)
+      } else damage(a, t, 1.8 * m, true, true)
+      // Zweites Element: dessen Zustand kommt dazu.
+      const second = a.elements[1]
+      if (second && t.hp > 0) {
+        if (second === 'feuer') burn(a, t)
+        if (second === 'natur') poison(a, t)
+        if (second === 'luft') slow(t)
+        if (second === 'licht') blind(t)
+      }
     }
     if (set(a, 'seifenblasen', 3)) for (const u of alive(a.side)) heal(u, u.max * 0.05)
   }
@@ -182,17 +278,26 @@ export function fight(seed: string, team: Unit[], foes: Unit[], o: Options = {})
     const out = (dmg: number, status: 'brand' | 'gift') => {
       const d = Math.max(1, Math.round(dmg))
       u.hp = Math.max(0, u.hp - d)
-      events.push({ kind: 'tick', to: u.id, damage: d, status, down: u.hp === 0 })
+      events.push({ kind: 'tick', to: u.key, damage: d, status, down: u.hp === 0 })
+      if (u.hp === 0) revive(u)
     }
     if (u.burn > 0) {
       out(u.burnDmg, 'brand')
       u.burn--
     }
-    if (u.poisonTurns > 0) {
+    if (u.poisonTurns > 0 && u.hp > 0) {
       out(u.poisonDmg * u.poison, 'gift')
       if (--u.poisonTurns === 0) u.poison = 0
     }
   }
+
+  // Kampfstart: Fettkrone lässt alle Gegner brennen, Duftflakon verlangsamt sie.
+  for (const u of all) {
+    const them = all.filter((x) => x.side !== u.side)
+    if (has(u, 'fettkrone')) for (const t of them) burn(u, t)
+    if (has(u, 'duftflakon')) for (const t of them) slow(t)
+  }
+  for (const u of all) if (u.shield > 0) events.push({ kind: 'status', to: u.key, status: 'schild' })
 
   let actions = 0
   while (alive(0).length && alive(1).length && actions < (o.maxActions ?? 120)) {
@@ -206,8 +311,16 @@ export function fight(seed: string, team: Unit[], foes: Unit[], o: Options = {})
       tick(a)
       if (a.hp <= 0) continue
       if (a.slow > 0) a.slow--
-      a.energy += 34
-      if (a.energy >= 100) {
+      a.turns++
+      if (has(a, 'pfuetzenstiefel') && a.turns % 3 === 0) heal(a, a.max * 0.06)
+      if (a.stuck) {
+        a.stuck = false
+        events.push({ kind: 'skip', who: a.key })
+        continue
+      }
+      const ready = a.energy >= 100
+      events.push({ kind: 'act', who: a.key, special: ready })
+      if (ready) {
         a.energy = 0
         special(a)
       } else {
@@ -215,6 +328,8 @@ export function fight(seed: string, team: Unit[], foes: Unit[], o: Options = {})
         const t = target(a.side)
         damage(a, t, 1, false)
         if (set(a, 'wirbelwind', 3) && a.attacks % 3 === 0 && t.hp > 0) damage(a, t, 1, false)
+        a.energy += 50
+        if (a.energy >= 100) events.push({ kind: 'ready', who: a.key })
       }
     }
   }
