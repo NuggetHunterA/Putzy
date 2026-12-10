@@ -76,9 +76,13 @@ describe.skipIf(!env.SIM)('Balancing', () => {
       const nw: Record<Gear, number> = { ohne: 0, frueh: 0, voll: 0, max: 0 }
       for (const b of BOSSES) {
         const trupp = [...OURS].sort((a, z) => XP[z.id] - XP[a.id]).slice(0, 3)
-        old += winChance(b, weak * 1000, 1000, trupp, XP).total / 100
-        const team = trupp.map((m) => fighterOf(m, XP))
-        const avg = team.reduce((s, f) => s + f.level, 0) / 3
+        // LV=18 schickt den Trupp mit Level 18, BOSSLV=12 hält den Boss auf festem Level statt eurem Schnitt.
+        const xp = env.LV ? Object.fromEntries(trupp.map((m) => [m.id, xpForLevel(Number(env.LV))])) : XP
+        old += winChance(b, weak * 1000, 1000, trupp, xp).total / 100
+        const team = trupp.map((m) => fighterOf(m, xp))
+        const mean = team.reduce((s, f) => s + f.level, 0) / 3
+        // BSCALE: Boss wächst nur zu diesem Anteil mit eurem Level über dem heutigen Schnitt (11,3).
+        const avg = env.BOSSLV ? Number(env.BOSSLV) : 11.33 + Number(env.BSCALE ?? 0.85) * (mean - 11.33)
         // Boss: Tagesform 0,7 bis 1,3 je Kampf, wächst mit euren Items mit (Anteil K, dreifach, weil er allein kämpft).
         const bossOf = (g: Gear, mood: number): Unit => {
           const s = baseStats(avg, [b.element])
