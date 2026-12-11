@@ -836,7 +836,7 @@ export default function App() {
             onTower={() => setView('tower')}
           />
         ) : view === 'tower' ? (
-          <Tower person={person} monsters={monsters} monsterXp={snap.monsterXp} away={away} runs={snap.towerRuns} seen={snap.seen} now={now} onBack={back} onFight={onTowerFight} />
+          <Tower person={person} monsters={monsters} away={away} runs={snap.towerRuns} seen={snap.seen} now={now} onBack={back} onFight={onTowerFight} />
         ) : view === 'arena' && arenaWeek && arenaCtx && arena ? (
           <Arena snap={snap} person={person} monsters={monsters} now={now} week={arenaWeek} ctx={arenaCtx} s={arena} jokers={jokers.balance} onBack={back} onFight={onArenaFight} onBrew={onBrew} onReplay={showArenaFight} />
         ) : view === 'leaders' ? (
