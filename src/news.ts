@@ -43,6 +43,7 @@ export const NEWS: News[] = [
   { id: 38, title: 'Pedia aufgeräumt', text: 'Das Nest ist jetzt ein Bild mit euren Eiern, ein Tipp auf ein Ei zeigt Infos und Ausbrüten. Der Schalter Monster | Items sitzt über der Liste, Reihen und Liste wählt ihr daneben.' },
   { id: 39, title: 'Alle Eier im Nest', text: 'Ein Tipp auf die Nest-Kachel im Pedia zeigt jetzt alle wartenden Eier. Liegen mehr als vier im Nest, steht dort „+1“ und so weiter, und keins geht mehr unter.' },
   { id: 40, title: 'Turm-Team selbst puzzeln', text: 'Im Schmutz-Turm sind die Plätze jetzt leer, Putzy schlägt kein Team mehr vor. Welche Monster gegen welche Etage passen, findet ihr selbst heraus.' },
+  { id: 41, title: 'Wollwächter richtig gezählt', text: 'Wollwächter hatte im Bild ein Bein zu viel. Jetzt stehen drei Hufe am Boden, und der vierte hält die Socke.' },
 ]
 
 export const LATEST_NEWS = Math.max(0, ...NEWS.map((n) => n.id))
