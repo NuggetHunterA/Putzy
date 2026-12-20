@@ -128,7 +128,7 @@ export type Chest = { id: string; ref: string; kind: ChestKind; items: string[];
 export const CHESTS: Record<Exclude<ChestKind, 'trophaee'>, { name: string; count: number; odds: [number, number, number] }> = {
   klein: { name: 'Kleine Truhe', count: 1, odds: [0.68, 0.27, 0.05] },
   gross: { name: 'Große Truhe', count: 2, odds: [0.4, 0.45, 0.15] },
-  waechter: { name: 'Wächter-Truhe', count: 2, odds: [0, 0.5, 0.5] },
+  waechter: { name: 'Elite-Truhe', count: 2, odds: [0, 0.5, 0.5] },
 }
 export const chestImg = (kind: ChestKind, open: boolean) => `/items/truhe-${kind === 'trophaee' ? 'waechter' : kind}-${open ? 'offen' : 'zu'}.webp`
 // Glücksschutz: Nach so vielen Truhen ohne episches Item ist das nächste sicher episch.
@@ -188,13 +188,6 @@ export function pickItem(key: string, rarity: Rarity, have: Record<string, numbe
   const missing = pool.filter((i) => !have[i.id])
   const from = rarity === 'epi' && missing.length && chance(`${key}:fehlt`) < 0.5 ? missing : pool
   return from[Math.floor(chance(`${key}:item`) * from.length)].id
-}
-
-// Ein Set-Teil, das noch fehlt (Wächter-Wiederholung), sonst ein beliebiges.
-export const missingPart = (key: string, have: Record<string, number>) => {
-  const missing = ITEMS.filter((i) => i.rarity === 'epi' && !have[i.id])
-  const from = missing.length ? missing : ITEMS.filter((i) => i.rarity === 'epi')
-  return from[Math.floor(chance(`${key}:teil`) * from.length)].id
 }
 
 // Expeditionen: eigener Wurf je Stufe, Super-Beute bringt zusätzlich ein sicheres Item (Seltenheit wie in der großen Truhe).

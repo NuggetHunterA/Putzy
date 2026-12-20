@@ -45,6 +45,7 @@ export const NEWS: News[] = [
   { id: 40, title: 'Turm-Team selbst puzzeln', text: 'Im Schmutz-Turm sind die Plätze jetzt leer, Putzy schlägt kein Team mehr vor. Welche Monster gegen welche Etage passen, findet ihr selbst heraus.' },
   { id: 41, title: 'Wollwächter richtig gezählt', text: 'Wollwächter hatte im Bild ein Bein zu viel. Jetzt stehen drei Hufe am Boden, und der vierte hält die Socke.' },
   { id: 42, title: 'Bosse wieder mit Siegchance', text: 'Event-Bosse kämpfen wieder wie früher: drei Monster, eine Siegchance in Prozent und keine Runden. Ein voll geschwächter Boss bringt jetzt 50 % statt 45 %, höchstens sind 90 % drin. Items zählen beim Boss nicht, die Trophäe gibt es bei einem Sieg aber weiterhin.' },
+  { id: 43, title: 'Bessere Truhen im Turm', text: 'Der erste Sieg auf einer Etage bringt jetzt bis Etage 15 eine kleine, bis 35 eine große und ab 36 eine Elite-Truhe (früher Wächter-Truhe). Wächter geben zusätzlich eine Elite-Truhe, Wiederholungen immer nur eine kleine Truhe.' },
 ]
 
 export const LATEST_NEWS = Math.max(0, ...NEWS.map((n) => n.id))
