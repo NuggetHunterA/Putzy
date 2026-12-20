@@ -44,6 +44,7 @@ export const NEWS: News[] = [
   { id: 39, title: 'Alle Eier im Nest', text: 'Ein Tipp auf die Nest-Kachel im Pedia zeigt jetzt alle wartenden Eier. Liegen mehr als vier im Nest, steht dort „+1“ und so weiter, und keins geht mehr unter.' },
   { id: 40, title: 'Turm-Team selbst puzzeln', text: 'Im Schmutz-Turm sind die Plätze jetzt leer, Putzy schlägt kein Team mehr vor. Welche Monster gegen welche Etage passen, findet ihr selbst heraus.' },
   { id: 41, title: 'Wollwächter richtig gezählt', text: 'Wollwächter hatte im Bild ein Bein zu viel. Jetzt stehen drei Hufe am Boden, und der vierte hält die Socke.' },
+  { id: 42, title: 'Bosse wieder mit Siegchance', text: 'Event-Bosse kämpfen wieder wie früher: drei Monster, eine Siegchance in Prozent und keine Runden. Ein voll geschwächter Boss bringt jetzt 50 % statt 45 %, höchstens sind 90 % drin. Items zählen beim Boss nicht, die Trophäe gibt es bei einem Sieg aber weiterhin.' },
 ]
 
 export const LATEST_NEWS = Math.max(0, ...NEWS.map((n) => n.id))

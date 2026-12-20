@@ -63,12 +63,12 @@ describe('Bosse', () => {
     const xp = (lv: number) => xpForLevel(lv)
     // Plitsch Lv 6 neutral, Funki Lv 8 Nachteil, Krümel Lv 4 neutral, 410 von 480 geschwächt.
     const low = winChance(halloween, 410, 480, ['2', '5', '6'].map(monsterById), { 2: xp(6), 5: xp(8), 6: xp(4) })
-    expect(low).toMatchObject({ weak: 43, level: 4, adv: -1, total: 47 })
+    expect(low).toMatchObject({ weak: 47, level: 4, adv: -1, total: 51 })
     // Gaiamoos, Papillora (Luft mit Natur), Kaschmira gegen den Luft-Boss.
     const weihnachten = bossFor('weihnachten')!
     const high = winChance(weihnachten, 900, 840, ['6', '12', '7'].map(monsterById), { 6: xp(28), 12: xp(27), 7: xp(26) })
-    expect(high).toMatchObject({ weak: 45, level: 18, adv: 2, total: 78 })
-    expect(winChance(weihnachten, 2000, 840, ['6', '12', '7'].map(monsterById), { 6: xp(30), 12: xp(30), 7: xp(30) }).total).toBe(80)
+    expect(high).toMatchObject({ weak: 50, level: 18, adv: 2, total: 83 })
+    expect(winChance(weihnachten, 2000, 840, ['6', '12', '7'].map(monsterById), { 6: xp(30), 12: xp(30), 7: xp(30) }).total).toBe(85)
     // Nie unter 5 %: ungeschwächt, Level 1, drei Feuer-Monster gegen Wasser.
     expect(winChance(halloween, 0, 480, ['5', '9', '15'].map(monsterById), {}).total).toBe(5)
   })

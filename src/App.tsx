@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Adventure } from './Adventure'
 import { Arena } from './Arena'
 import { BattleScene } from './Battle'
-import { arenaFoes, arenaOptions, bossUnit, estimate, foeUnit, runBattle, teamUnit, type Battle } from './battle'
+import { arenaFoes, arenaOptions, foeUnit, runBattle, teamUnit, type Battle } from './battle'
 import { ItemsIntro } from './ItemsIntro'
 import { ChestScene } from './ChestScene'
 import { ITEMS_ON } from './features'
@@ -23,7 +23,7 @@ import { Boss } from './Boss'
 import { BossFight } from './BossFight'
 import { Bosses } from './Bosses'
 import './bosses.css'
-import { BOSS_POINTS, bossFor, bossPoints, bossState, capped, rollWin, unseenFights, winChance, type Fight } from './bosses'
+import { BOSS_POINTS, bossFor, bossPoints, bossState, rollWin, unseenFights, winChance, type Fight } from './bosses'
 import { Legend } from './Legend'
 import { eventBonus, eventFor, eventStart } from './events'
 import { EventIntro } from './EventIntro'
@@ -617,15 +617,12 @@ export default function App() {
   }
 
   // Endkampf: Ergebnis jetzt fest würfeln und speichern. Hat das andere Handy schon gestartet, gilt dessen Kampf.
-  // Kampf 2.0: Ergebnis aus dem neuen Kampf, Chance aus der Einschätzung, bei Sieg die Trophäe des Bosses.
+  // Siegchance in Prozent wie vor Kampf 2.0, Items zählen nicht. Bei Sieg gibt es die Trophäe des Bosses.
   const onFight = (picks: LineupPick[]) => {
     if (!boss) return
     const trupp = picks.map((p) => monsterById(p.id))
     const id = crypto.randomUUID()
-    const units = picks.map((p) => teamUnit(monsterById(p.id), snap.monsterXp, snap.gear, inv, p.row))
-    const weak = capped(boss.damage, boss.lp) / boss.lp
-    const battle: Battle | undefined = ITEMS_ON ? { id, kind: 'boss', team: units, foes: [bossUnit(boss.boss, units, weak, id)], options: {} } : undefined
-    const total = battle ? Math.round(estimate(units, (seed) => [bossUnit(boss.boss, units, weak, seed)], {}) * 100) : winChance(boss.boss, boss.damage, boss.lp, trupp, snap.monsterXp).total
+    const total = winChance(boss.boss, boss.damage, boss.lp, trupp, snap.monsterXp).total
     const f: Fight = {
       id,
       event: boss.boss.event,
@@ -633,17 +630,17 @@ export default function App() {
       monsters: trupp.map((m) => m.id),
       started_by: person,
       started_at: new Date().toISOString(),
-      won: battle ? runBattle(battle).won : rollWin(id, total),
+      won: rollWin(id, total),
       chance: total,
       damage: boss.damage,
       lp: boss.lp,
     }
-    const loot = battle && f.won ? [trophyChest(f)] : []
+    const loot = ITEMS_ON && f.won ? [trophyChest(f)] : []
     setSnap({ ...snap, bossFights: [...snap.bossFights, f], bossFightsSeen: [...snap.bossFightsSeen, { person, fight: f.id }] })
-    setFightShown({ ...f, battle })
+    setFightShown(f)
     run(
       startBossFight(f).then(
-        () => Promise.all([markBossFightSeen(person, f.id), battle && saveBattle(battle).then(() => newChests(loot))]),
+        () => Promise.all([markBossFightSeen(person, f.id), newChests(loot)]),
         (e) => {
           setFightShown(null)
           if (e?.code === '23505') return setError('Der Kampf wurde schon gestartet.')
