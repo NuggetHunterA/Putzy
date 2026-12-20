@@ -17,6 +17,11 @@ export const foeMultOf = (floor: number) => (floor >= ELITE_FROM ? 1 + 0.04 * (f
 // Kampf-Einstellungen einer Etage: Elite bekommt mehr Werte und setzt mit normalen Angriffen Zustände.
 export const towerOptions = (floor: number): Options => ({ foeMult: foeMultOf(floor), ...(floor >= ELITE_FROM ? { elite: true } : {}) })
 
+// Truhen beim ersten Sieg einer Etage: steigen mit der Höhe, Wächter geben eine Elite-Truhe obendrauf.
+// Wiederholungen geben immer nur eine kleine Truhe.
+export const floorChest = (floor: number): 'klein' | 'gross' | 'waechter' => (floor <= 15 ? 'klein' : floor < ELITE_FROM ? 'gross' : 'waechter')
+export const firstClearChests = (floor: number) => (isGuardian(floor) ? [floorChest(floor), 'waechter' as const] : [floorChest(floor)])
+
 export type TowerRun = { id: string; person: Person; day: string; floor: number; won: boolean; started_at: string }
 
 const ELS: MonsterElement[] = ['wasser', 'feuer', 'natur', 'luft', 'licht']

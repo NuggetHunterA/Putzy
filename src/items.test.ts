@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BOSSES } from './bosses'
 import { ITEMS, MAX_STARS, PITY, SETS, canScrap, canStar, dry, inventory, itemById, rollChest, scrapFruits, trophyOf, winChest, type Chest, type Craft } from './items'
-import { FLOORS, GUARDIANS, floorFoes, floorLevel, floorSize, foeMultOf, topFloor } from './tower'
+import { FLOORS, GUARDIANS, firstClearChests, floorFoes, floorLevel, floorSize, foeMultOf, topFloor } from './tower'
 import { UNIQUES } from './arena'
 import { MONSTERS } from './game'
 
@@ -36,7 +36,7 @@ describe('Truhen', () => {
     expect(share('sel')).toBeCloseTo(0.27, 1)
     expect(share('epi')).toBeCloseTo(0.05, 1)
   })
-  it('Wächter-Truhe ist nie gewöhnlich', () => {
+  it('Elite-Truhe ist nie gewöhnlich', () => {
     for (let i = 0; i < 200; i++) for (const id of rollChest(`w${i}`, 'waechter', [], {})) expect(itemById(id).rarity).not.toBe('gew')
   })
   it('Glücksschutz: nach 15 Truhen ohne Episch ist das erste Item episch', () => {
@@ -84,6 +84,10 @@ describe('Schmutz-Turm', () => {
     expect([floorLevel(1), floorLevel(50)]).toEqual([4, 28])
     expect(foeMultOf(35)).toBe(1)
     expect(foeMultOf(36)).toBeCloseTo(1.04)
+  })
+  it('Truhen beim ersten Sieg steigen mit der Höhe, Wächter geben eine Elite-Truhe dazu', () => {
+    expect([1, 15, 16, 35, 36, 49].map(firstClearChests)).toEqual([['klein'], ['klein'], ['gross'], ['gross'], ['waechter'], ['waechter']])
+    expect([10, 20, 30, 40, 50].map(firstClearChests)).toEqual([['klein', 'waechter'], ['gross', 'waechter'], ['gross', 'waechter'], ['waechter', 'waechter'], ['waechter', 'waechter']])
   })
   it('Wächter stehen vorne, Gegner sind fest', () => {
     for (const f of Object.keys(GUARDIANS).map(Number)) expect(floorFoes(f, UNIQUES)[0].id).toBe(GUARDIANS[f])

@@ -9,7 +9,8 @@ import { ELEMENTS, PEOPLE, backdrop, dayString, type Element, type Monster, type
 import { Lineup, type Pick } from './Lineup'
 import type { Seen } from './db'
 import { isDiscovered } from './pedia'
-import { FLOORS, GUARDIANS, ELITE_FROM, floorFoes, floorLevel, foeMultOf, isGuardian, towerOptions, runToday, topFloor, type TowerRun } from './tower'
+import { FLOORS, GUARDIANS, ELITE_FROM, firstClearChests, floorFoes, floorLevel, foeMultOf, isGuardian, towerOptions, runToday, topFloor, type TowerRun } from './tower'
+import { CHESTS } from './items'
 
 type Props = {
   person: Person
@@ -94,12 +95,8 @@ export function Tower({ person, monsters, away, runs, seen, now, onBack, onFight
         </button>
         <span className="bhint center">
           {floor <= top
-            ? isGuardian(floor)
-              ? 'Wiederholung: kleine Truhe und mit 20 % Chance ein Set-Teil.'
-              : 'Wiederholung: wieder eine kleine Truhe.'
-            : isGuardian(floor)
-              ? 'Sieg: Wächter-Truhe mit 2 Items.'
-              : 'Sieg: kleine Truhe. Geschaffte Etagen antippen, um sie zu wiederholen.'}
+            ? 'Wiederholung: eine kleine Truhe.'
+            : `Sieg: ${firstClearChests(floor).map((k) => CHESTS[k].name).join(' und ')}. Geschaffte Etagen antippen, um sie zu wiederholen.`}
         </span>
       </div>
     </main>

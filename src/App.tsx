@@ -6,12 +6,12 @@ import { arenaFoes, arenaOptions, foeUnit, runBattle, teamUnit, type Battle } fr
 import { ItemsIntro } from './ItemsIntro'
 import { ChestScene } from './ChestScene'
 import { ITEMS_ON } from './features'
-import { TASK_CHEST, inventory, missingPart, rollExpeditionItems, trophyOf, winChest, type Chest, type Slot } from './items'
+import { TASK_CHEST, inventory, rollExpeditionItems, trophyOf, winChest, type Chest, type Slot } from './items'
 import { ItemsContext, type ItemsCtx } from './ItemsUI'
 import './items.css'
 import type { Pick as LineupPick } from './Lineup'
 import { Tower, towerFoes } from './Tower'
-import { isGuardian, towerOptions, isOpen as towerOpen, runToday, topFloor } from './tower'
+import { firstClearChests, towerOptions, isOpen as towerOpen, runToday, topFloor } from './tower'
 import { ArenaLeaders } from './ArenaLeaders'
 import { ArenaFightScene, ArenaHints, BrewScene } from './ArenaScenes'
 import './arena.css'
@@ -692,10 +692,12 @@ export default function App() {
     const ref = repeat ? `turm:${floor}:${today}:${person}:wh` : `turm:${floor}`
     const loot: Omit<Chest, 'got_at' | 'opened_at'>[] = []
     if (won) {
-      const kind = !repeat && isGuardian(floor) ? 'waechter' : 'klein'
-      const items = winChest(ref, kind, snap.chests, inv.found, lucky)
-      if (repeat && isGuardian(floor) && chance(`${ref}:teil`) < 0.2) items.push(missingPart(ref, inv.found))
-      loot.push({ id: crypto.randomUUID(), ref, kind, items, person })
+      // Wiederholung: eine kleine Truhe. Erster Sieg: Truhe je nach Höhe, Wächter zusätzlich eine Elite-Truhe (Ref :waechter).
+      const kinds = repeat ? (['klein'] as const) : firstClearChests(floor)
+      kinds.forEach((kind, i) => {
+        const key = i ? `${ref}:waechter` : ref
+        loot.push({ id: crypto.randomUUID(), ref: key, kind, items: winChest(key, kind, snap.chests, inv.found, lucky && !i), person })
+      })
     }
     const tr = { id, person, day: today, floor, won }
     setSnap((s) => s && { ...s, towerRuns: [...s.towerRuns, { ...tr, started_at: new Date().toISOString() }] })
