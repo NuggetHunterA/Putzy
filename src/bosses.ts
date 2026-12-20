@@ -97,14 +97,14 @@ export function damageBy(t: BossTime, done: Done[], fight?: Fight) {
 // Gedeckelter Schaden: Der Boss behält immer FLOOR seiner LP.
 export const capped = (damage: number, lp: number) => Math.min(damage, Math.round(lp * (1 - FLOOR)))
 
-// Siegchance in ganzen Prozent mit Aufschlüsselung: 5 + 50 × geschwächter Anteil + Ø-Level ÷ 30 × 20 + 5 je Element-Vorteil
-// (−5 je Nachteil), zwischen 5 und 85.
+// Siegchance in ganzen Prozent mit Aufschlüsselung: 5 + 50 × Anteil der möglichen Schwächung + Ø-Level ÷ 30 × 20 + 5 je Element-Vorteil
+// (−5 je Nachteil), zwischen 5 und 95.
 export function winChance(boss: Boss, damage: number, lp: number, trupp: Monster[], monsterXp: Record<string, number>) {
-  const weak = Math.round((50 * capped(damage, lp)) / lp)
+  const weak = Math.round((50 * capped(damage, lp)) / (lp * (1 - FLOOR)))
   const avg = trupp.reduce((n, m) => n + levelFor(monsterXp[m.id] ?? 0), 0) / Math.max(1, trupp.length)
   const level = Math.round((avg / 30) * 20)
   const adv = advantageAgainst([boss.element], trupp, monsterXp)
-  return { weak, avg, level, adv, total: Math.min(85, Math.max(5, 5 + weak + level + 5 * adv)) }
+  return { weak, avg, level, adv, total: Math.min(95, Math.max(5, 5 + weak + level + 5 * adv)) }
 }
 
 // Wurf aus der zufälligen Kampf-id: Er steht erst beim Start fest und wird mit dem Kampf gespeichert.
