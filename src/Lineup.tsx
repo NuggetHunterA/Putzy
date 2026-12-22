@@ -34,7 +34,7 @@ export function Lineup({ monsters, away, foes, size, team, onTeam, foeUnits, opt
   const xp = ctx.monsterXp
   const [picking, setPicking] = useState(false)
   const [menu, setMenu] = useState<string | null>(null)
-  const [gearFor, setGearFor] = useState<Monster | null>(null)
+  const [gearFor, setGearFor] = useState<string | null>(null)
   const units = team.map((p) => teamUnit(monsterById(p.id), xp, ctx.gear, ctx.inv, p.row))
   const key = JSON.stringify([team, ctx.gear, ctx.inv.stars, foes, options])
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -114,11 +114,11 @@ export function Lineup({ monsters, away, foes, size, team, onTeam, foeUnits, opt
           row={m.row}
           onRow={() => (move(m.id, m.row === 'vorne' ? 'hinten' : 'vorne'), setMenu(null))}
           onSwap={() => (setMenu(null), setPicking(true))}
-          onGear={() => (setMenu(null), setGearFor(monsterById(m.id)))}
+          onGear={() => (setMenu(null), setGearFor(m.id))}
           onClose={() => setMenu(null)}
         />
       )}
-      {gearFor && <GearSheet monster={gearFor} onClose={() => setGearFor(null)} />}
+      {gearFor && <GearSheet team={team} start={gearFor} xp={xp} onClose={() => setGearFor(null)} />}
     </>
   )
 }
@@ -144,13 +144,41 @@ function MenuSheet({ name, row, onRow, onSwap, onGear, onClose }: { name: string
   )
 }
 
-function GearSheet({ monster, onClose }: { monster: Monster; onClose: () => void }) {
+// Ausrüstung als großes Blatt: Kopf mit Monster, oben die anderen im Team zum Wechseln, Werte gleich offen.
+function GearSheet({ team, start, xp, onClose }: { team: Pick[]; start: string; xp: Record<string, number>; onClose: () => void }) {
   useBack(onClose)
+  const [id, setId] = useState(start)
+  const pick = team.find((x) => x.id === id)!
+  const monster = monsterById(id)
+  const f = fighterOf(monster, xp)
   return (
     <div className="sheet-wrap" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet tall" onClick={(e) => e.stopPropagation()}>
         <span className="grab" />
-        <GearBox monster={monster} />
+        <div className="gs-head">
+          <span className="pic" style={{ background: backdrop(monster.element) }}>
+            <img src={fighterImg(f)} alt="" />
+          </span>
+          <h3>
+            {fighterName(f)}
+            <small>
+              Lv {f.level} · {pick.row === 'vorne' ? 'vorne' : 'hinten'}
+            </small>
+          </h3>
+          <button className="btn" onClick={onClose}>
+            Fertig
+          </button>
+        </div>
+        {team.length > 1 && (
+          <div className="gs-team">
+            {team.map((x) => (
+              <button key={x.id} className={x.id === id ? 'on' : ''} style={{ background: backdrop(monsterById(x.id).element) }} onClick={() => setId(x.id)} aria-label={fighterName(fighterOf(monsterById(x.id), xp))}>
+                <img src={fighterImg(fighterOf(monsterById(x.id), xp))} alt="" />
+              </button>
+            ))}
+          </div>
+        )}
+        <GearBox key={id} monster={monster} openStats />
       </div>
     </div>
   )

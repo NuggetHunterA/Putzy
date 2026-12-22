@@ -327,3 +327,15 @@
 .states-row span { display: flex; flex-direction: column; gap: 2px; }
 .states-row b { font-size: 15px; }
 .states-row small { font-size: 13px; line-height: 1.35; opacity: 0.85; }
+
+/* Ausrüstung im Kampf-Team: Kopf mit Monster und Leiste zum Wechseln */
+.gs-head { display: flex; align-items: center; gap: 12px; }
+.gs-head .pic { width: 64px; height: 64px; flex-shrink: 0; border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; }
+.gs-head .pic img { width: 100%; height: 100%; object-fit: cover; }
+.gs-head h3 { flex-direction: column; align-items: flex-start; gap: 0; }
+.gs-head h3 small { font-size: 13px; font-weight: 800; opacity: .7; }
+.gs-head .btn { margin-left: auto; }
+.gs-team { display: flex; gap: 10px; }
+.gs-team button { width: 46px; height: 46px; padding: 0; border: 3px solid var(--ink); border-radius: 50%; overflow: hidden; opacity: .5; }
+.gs-team button.on { opacity: 1; box-shadow: 0 0 0 3px var(--sun); }
+.gs-team img { width: 100%; height: 100%; object-fit: cover; }

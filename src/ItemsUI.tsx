@@ -257,7 +257,7 @@ export function SlotSheet({ monster, slot, onClose }: { monster: Monster; slot: 
   const current = gear.find((g) => g.monster === monster.id && g.slot === slot)
   return (
     <div className="sheet-wrap" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet tall" onClick={(e) => e.stopPropagation()}>
         <span className="grab" />
         <h3>
           {SLOT_NAME[slot]} für {name}
@@ -303,10 +303,10 @@ export function SlotSheet({ monster, slot, onClose }: { monster: Monster; slot: 
 }
 
 // Ausrüstung im Steckbrief: drei Plätze, aktive Set-Boni und die fünf Werte (aufklappbar).
-export function GearBox({ monster }: { monster: Monster }) {
+export function GearBox({ monster, openStats = false }: { monster: Monster; openStats?: boolean }) {
   const { inv, gear, monsterXp } = useItems()
   const [slot, setSlot] = useState<Slot | null>(null)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(openStats)
   const xp = monsterXp[monster.id] ?? 0
   const g = gearOf(monster.id, gear, inv)
   const base = baseStats(levelFor(xp), elementsOf(monster, xp))
