@@ -484,7 +484,6 @@ export default function App() {
     run(saveCraft({ item, kind, person }))
   }
   const itemsCtx: ItemsCtx = { inv, gear: snap.gear, monsters, monsterXp: snap.monsterXp, onEquip, onUnequip, onCraft }
-  const away = awayMonsters(snap.expeditions, now)
   const tower = { open: towerOpen(monsters, snap.monsterXp), top: topFloor(snap.towerRuns), free: !runToday(snap.towerRuns, person, today), name: PEOPLE[person] }
   // Neue Truhen anlegen (optimistisch) und speichern.
   const newChests = (list: Omit<Chest, 'got_at' | 'opened_at'>[]) => {
@@ -835,7 +834,7 @@ export default function App() {
             onTower={() => setView('tower')}
           />
         ) : view === 'tower' ? (
-          <Tower person={person} monsters={monsters} away={away} runs={snap.towerRuns} seen={snap.seen} now={now} onBack={back} onFight={onTowerFight} />
+          <Tower person={person} monsters={monsters} runs={snap.towerRuns} seen={snap.seen} now={now} onBack={back} onFight={onTowerFight} />
         ) : view === 'arena' && arenaWeek && arenaCtx && arena ? (
           <Arena snap={snap} person={person} monsters={monsters} now={now} week={arenaWeek} ctx={arenaCtx} s={arena} jokers={jokers.balance} onBack={back} onFight={onArenaFight} onBrew={onBrew} onReplay={showArenaFight} />
         ) : view === 'leaders' ? (
