@@ -594,14 +594,14 @@ img { display: block; }
 
 /* Level 30: Monster füllt sich mit Gold, dann goldener Hintergrund, Sprung, Schweben und die Legende */
 @property --fill { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
-.leg {
+.leg-overlay {
   position: fixed; inset: 0; z-index: 30;
   border: 0; padding: 0;
   background: #120E24;
   overflow: hidden;
   animation: fade-in .25s ease both;
 }
-.leg::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #FFF6C8 0 14%, #FFD23F 42%, #D9A300 78%, #A87A00 100%); opacity: 0; transition: opacity .5s; }
+.leg-overlay::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #FFF6C8 0 14%, #FFD23F 42%, #D9A300 78%, #A87A00 100%); opacity: 0; transition: opacity .5s; }
 .leg-gold::before { opacity: 1; }
 .leg-rays {
   position: absolute; left: 50%; top: 40%;

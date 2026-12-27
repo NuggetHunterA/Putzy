@@ -48,7 +48,7 @@ export function Legend({ monster, onDone }: { monster: Monster; onDone: () => vo
   }, [monster])
 
   return (
-    <button className={`leg ${gold ? 'leg-gold' : ''}`} onClick={onDone} aria-label="Schließen">
+    <button className={`leg-overlay ${gold ? 'leg-gold' : ''}`} onClick={onDone} aria-label="Schließen">
       <div className="leg-rays" aria-hidden="true" />
       <div className="leg-text" aria-hidden="true">
         Nanu? {name} fängt an zu glänzen …
