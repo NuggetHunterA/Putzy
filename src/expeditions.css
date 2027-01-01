@@ -192,7 +192,7 @@
 .hk-shiny.on { background: radial-gradient(circle at 50% 45%, #FFF3A8, #F7A8D8 45%, #6A52B0 85%); }
 .hk-shiny-pic { position: relative; width: min(78vw, 340px); aspect-ratio: 1; border: 4px solid var(--ink); border-radius: 50%; box-shadow: 6px 6px 0 var(--ink); }
 .hk-shiny.on .hk-shiny-pic { border-color: #C99A00; box-shadow: 6px 6px 0 #C99A00; }
-.hk-shiny-pic img { width: 92%; height: 92%; margin: 4%; object-fit: contain; transition: filter .9s; }
+.hk-shiny-pic img { width: 92%; height: 92%; margin: 4%; object-fit: contain; }
 .glit { position: absolute; color: #fff; font-size: 26px; text-shadow: 0 0 8px #FFD23F; animation: glit 1.2s ease-in-out infinite alternate both; }
 @keyframes glit { from { transform: scale(.4); opacity: .3; } to { transform: scale(1.1); opacity: 1; } }
 .hk-depart { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: linear-gradient(180deg, #2E8C74, #1E5E50); }

@@ -7,7 +7,7 @@ import { Ingredient } from './ArenaIcons'
 import { useBack } from './back'
 import { fruitImg } from './Expeditions'
 import { itemById, itemImg } from './items'
-import { FRUITS, areaById, beatsArea, shinyFilter, type Expedition, type Fruit, type Loot } from './expeditions'
+import { FRUITS, areaById, beatsArea, shinyFile, type Expedition, type Fruit, type Loot } from './expeditions'
 import { eggFile } from './eggs'
 import { burst, confetti } from './fx'
 import { ELEMENTS, PEOPLE, backdrop, levelFor, monsterById, stageFor, type Monster, type MonsterElement, type Person } from './game'
@@ -222,6 +222,7 @@ function ShinyReveal({ m, stage, onDone }: { m: Monster; stage: number; onDone: 
   const [on, setOn] = useState(false)
   const pic = useRef<HTMLDivElement>(null)
   useEffect(() => {
+    new Image().src = shinyFile(m.files[stage]) // vorladen, damit der Wechsel ohne Lücke kommt
     const t = setTimeout(() => {
       setOn(true)
       navigator.vibrate?.([60, 40, 120])
@@ -230,12 +231,12 @@ function ShinyReveal({ m, stage, onDone }: { m: Monster; stage: number; onDone: 
       confetti(x, y)
     }, 1400)
     return () => clearTimeout(t)
-  }, [])
+  }, [m.files, stage])
   return (
     <div className={`hk hk-shiny ${on ? 'on' : ''}`}>
       <span className="hk-banner">{on ? '✦ Shiny! ✦' : 'Da glitzert was …'}</span>
       <div className="hk-shiny-pic" ref={pic} style={{ background: backdrop(m.element) }}>
-        <img src={m.files[stage]} alt="" style={{ filter: on ? shinyFilter(m.id) : undefined }} />
+        <img src={on ? shinyFile(m.files[stage]) : m.files[stage]} alt="" />
         {on && ['12% 20%', '78% 30%', '20% 75%', '84% 72%', '50% 8%'].map((p, i) => <span key={i} className="glit" style={{ left: p.split(' ')[0], top: p.split(' ')[1], animationDelay: `${i * 0.15}s` }}>✦</span>)}
       </div>
       {on && (

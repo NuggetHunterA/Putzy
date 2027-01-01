@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { AREA_EGGS, type Egg } from './eggs'
 import {
-  AREAS, advantage, areaBusy, areaById, basket, blocked, canFeed, canStart, eggsToFile, expeditionPoints, fruitCap, isOpen, mapAreas, odds, rollLoot,
+  AREAS, advantage, areaBusy, areaById, basket, blocked, canFeed, canStart, eggsToFile, expeditionPoints, fruitCap, isOpen, mapAreas, odds, rollLoot, shinyFile,
   truppSlots, unseenHomecomings, weekExpeditions, type Expedition, type Loot,
 } from './expeditions'
-import { monsterById, xpForLevel } from './game'
+import { MONSTERS, monsterById, xpForLevel } from './game'
 
 const lv = (ids: Record<string, number>) => Object.fromEntries(Object.entries(ids).map(([id, l]) => [id, xpForLevel(l)]))
 const team = (...ids: string[]) => ids.map(monsterById)
@@ -81,7 +81,7 @@ describe('Expeditionen', () => {
     // 20 + 9 Level über + 5 Vorteil + 15 Bonus + 10 für das zweite Monster (gleiches Level, mit Vorteil).
     expect(o.gut).toBeCloseTo(0.59, 5)
     expect(o.super).toBeCloseTo(0.088, 5)
-    expect(o.shiny).toBeCloseTo(0.0076, 5)
+    expect(o.shiny).toBeCloseTo(0.019, 5)
     const strong = odds(areaById('lagune'), team('1', '8', '14'), lv({ 1: 30, 8: 30, 14: 30 }))
     expect(strong.gut).toBe(0.7)
     expect(strong.super).toBe(0.1)
@@ -172,5 +172,13 @@ describe('Expeditionen', () => {
     const exps = [exp(), exp({ id: 'e2', recalled_at: 'x' }), exp({ id: 'e3', ends_at: '2026-10-30T14:00:00Z' })]
     const fed = [{ id: 'f', monster: '2', fruit: 'apfel' as const, xp: 20, person: 'adrian' as const, fed_at: '2026-10-24T10:00:00Z' }]
     expect(weekExpeditions('2026-10-19', exps, fed, new Date('2026-11-01T10:00:00Z'))).toEqual({ trips: 1, fruitXp: 20 })
+  })
+})
+
+describe('Shiny-Bilder', () => {
+  it('gibt es für jede Stufe jedes Monsters', () => {
+    const have = Object.keys(import.meta.glob('/public/monster/shiny/*.webp'))
+    const missing = MONSTERS.flatMap((m) => m.files.map(shinyFile)).filter((f) => !have.includes(`/public${f}`))
+    expect(missing).toEqual([])
   })
 })
