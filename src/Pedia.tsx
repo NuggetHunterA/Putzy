@@ -10,7 +10,7 @@ import type { Snapshot } from './db'
 import { AREA_EGGS, type Account, eggCost, eggFile, eggName, eventEgg, waiting, type Egg } from './eggs'
 import { EVENT_LABEL } from './events'
 import { Compass } from './Expeditions'
-import { areaById, isHome, isShiny, shinyFilter, shownShinies, type Expedition } from './expeditions'
+import { areaById, isHome, isShiny, shinyFile, shownShinies, type Expedition } from './expeditions'
 import { ElementIcon } from './ElementIcon'
 import { ELEMENTS, MAX_LEVEL, PEOPLE, backdrop, elementsOf, levelFor, monsterById, stageFor, xpForLevel, type Monster, type Person } from './game'
 import { RubberStamp, Skull } from './PediaIcons'
@@ -199,7 +199,7 @@ export function Pedia({ snap, monsters, konto, onHatch, onBack, onReplay, onWeek
                 {/* Entdeckte Stufen: Ring füllt sich mit den XP zum nächsten Level, darunter das Level der Reihe. */}
                 <span className="dex-ring" style={known ? { background: `conic-gradient(${gold ? 'var(--sun)' : ELEMENTS[m.element].strong} ${levelProgress(xp) * 360}deg, var(--ground) 0)` } : undefined}>
                   <span className={`slot-img ${known ? '' : 'hidden'}`} style={known ? { background: backdrop(m.element) } : undefined}>
-                    <img src={m.files[stage]} alt="" style={shiny ? { filter: shinyFilter(m.id) } : undefined} />
+                    <img src={shiny ? shinyFile(m.files[stage]) : m.files[stage]} alt="" />
                   </span>
                   {known && <span className="dex-lv">{gold ? 'Lv 30 ★' : `Lv ${level}`}</span>}
                 </span>
@@ -448,7 +448,7 @@ function Slot({ m, stage, snap, hint }: { m: Monster; stage: number; snap: Snaps
   return (
     <span className="slot">
       <span className={`slot-img ${found ? '' : 'hidden'}`} style={found ? { background: backdrop(m.element) } : undefined}>
-        <img src={m.files[stage]} alt="" style={shiny ? { filter: shinyFilter(m.id) } : undefined} />
+        <img src={shiny ? shinyFile(m.files[stage]) : m.files[stage]} alt="" />
       </span>
       {shiny && <span className="shiny-badge">✦</span>}
       <b>{found ? m.stages[stage] : '???'}</b>
@@ -541,7 +541,7 @@ function Detail({ m, start, snap, onBack, onReplay }: { m: Monster; start?: numb
           )}
         </span>
         <span className="dex-no">#{dexNo(m, stage)}</span>
-        <img src={m.files[stage]} alt={m.stages[stage]} style={shiny ? { filter: shinyFilter(m.id) } : undefined} />
+        <img src={shiny ? shinyFile(m.files[stage]) : m.files[stage]} alt={m.stages[stage]} />
         {shinyFrom && (
           <span className="shiny-toggle">
             <button className={normal ? 'on' : ''} onClick={() => setNormal(true)}>

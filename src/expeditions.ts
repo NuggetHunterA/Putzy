@@ -176,7 +176,7 @@ export function odds(area: Area, trupp: Monster[], monsterXp: Record<string, num
   return {
     gut: clamp(20 + lead.over + 5 * lead.adv + team + (bonus ? 15 : 0), 5, 70) / 100,
     super: clamp(2 + 0.2 * lead.over + 0.5 * lead.adv + teamSuper + (bonus ? 3 : 0), 0, 10) / 100,
-    shiny: ((0.2 + 0.02 * lead.over) * (bonus ? 2 : 1)) / 100,
+    shiny: ((0.5 + 0.05 * lead.over) * (bonus ? 2 : 1)) / 100,
     over: lead.over,
     adv: lead.adv,
     team,
@@ -259,13 +259,8 @@ export const unseenHomecomings = (exps: Expedition[], seen: { person: Person; ex
 export const eggsToFile = (exps: Expedition[], eggs: Egg[], now: Date) =>
   exps.filter((e) => isHome(e, now) && e.loot.egg && !eggs.some((x) => x.monster === e.loot.egg))
 
-// Shiny: fester Farbton je Reihe als Farbfilter über dem normalen Bild (Umrisse bleiben).
-// Blasse Reihen bekommen erst eine Tönung, sonst ändert der Farbton bei ihnen kaum etwas.
-const SHINY_TINT: Record<string, number> = { 3: 120, 4: 240, 12: 0, 20: 300, 23: 0, 26: 120, 30: 300, 34: 0 }
-export const shinyFilter = (monster: string) =>
-  monster in SHINY_TINT
-    ? `sepia(.6) hue-rotate(${SHINY_TINT[monster]}deg) saturate(1.8)`
-    : `hue-rotate(${90 + ((Number(monster) * 67) % 180)}deg) saturate(1.25)`
+// Shiny: eigenes Bild je Stufe unter /monster/shiny/, in dem einzelne Teile eine schillernde Farbe haben.
+export const shinyFile = (file: string) => file.replace('/monster/', '/monster/shiny/')
 
 // Wer schlägt das Gegner-Element? Für den Kampf-Rückblick der Heimkehr.
 export const beatsArea = (m: Monster, area: Area, monsterXp: Record<string, number>) =>
