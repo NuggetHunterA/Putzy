@@ -6,7 +6,7 @@ import type { Done, Task } from './db'
 import { chance } from './eggs'
 import { AREAS, BEATS, isHome, isOpen, type Expedition, type Feeding } from './expeditions'
 import { STANDING, TASK_ELEMENTS, dayString, elementsOf, levelFor, monsterById, stageFor, type Effort, type Element, type Monster, type MonsterElement, type Person } from './game'
-import { addDays, weekDays } from './streak'
+import { addDays, weekDays, type PastInterval } from './streak'
 
 // Erster Montag mit Leiter.
 export const ARENA_START = '2026-11-02'
@@ -262,6 +262,7 @@ export type Ctx = {
   tasks: Task[]
   done: Done[]
   jokers: JokerUse[]
+  pastIntervals: PastInterval[]
   expeditions: Expedition[]
   feedings: Feeding[]
   monsterXp: Record<string, number>
@@ -323,7 +324,7 @@ export function progress(spot: Spot, x: Ctx): { have: number; need: number } {
     case 'raum':
       return count(spot.n, (c) => work(c)?.room === spot.room)
     case 'streak': {
-      const days = weekDays(x.week.week_start, dayString(x.now), x.tasks, x.done, x.jokers)
+      const days = weekDays(x.week.week_start, dayString(x.now), x.tasks, x.done, x.jokers, x.pastIntervals)
       return { have: Math.min(spot.n, days.filter(Boolean).length), need: spot.n }
     }
     case 'einmalig':

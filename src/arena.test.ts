@@ -34,6 +34,7 @@ const ctx = (list: Done[], more: Partial<Ctx> = {}): Ctx => ({
   tasks: [task('bad', { room: 'Bad unten' }), task('herd', { element: 'feuer' })],
   done: list,
   jokers: [],
+  pastIntervals: [],
   expeditions: [],
   feedings: [],
   monsterXp: {},

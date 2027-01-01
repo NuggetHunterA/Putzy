@@ -211,6 +211,24 @@ create table jokers (
   unique (task_id, anchor)
 );
 
+-- Frühere Intervalle, vom Trigger remember_interval gefüllt (supabase/intervall-verlauf.sql).
+create table task_intervals (
+  task_id text not null references tasks (id) on delete cascade,
+  until date not null,
+  interval_days int not null,
+  primary key (task_id, until)
+);
+create function remember_interval() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.interval_days <> old.interval_days then
+    insert into task_intervals (task_id, until, interval_days)
+    values (old.id, (now() at time zone 'Europe/Berlin')::date, old.interval_days)
+    on conflict do nothing;
+  end if;
+  return new;
+end $$;
+create trigger remember_interval after update of interval_days on tasks for each row execute function remember_interval();
+
 -- Items, Kampf 2.0 und Schmutz-Turm (src/items.ts, src/tower.ts).
 -- chests: jede Truhe und jeder andere Fund. items stehen beim Anlegen fest (src/items.ts), ref macht den Fund einmalig.
 -- opened_at: wann person die Truhen-Szene gesehen hat.
@@ -297,6 +315,7 @@ alter table arena_fights enable row level security;
 alter table arena_brews enable row level security;
 alter table arena_seen enable row level security;
 alter table jokers enable row level security;
+alter table task_intervals enable row level security;
 alter table chests enable row level security;
 alter table crafts enable row level security;
 alter table gear enable row level security;
@@ -324,6 +343,7 @@ create policy household on arena_fights for all to anon using (true) with check 
 create policy household on arena_brews for all to anon using (true) with check (true);
 create policy household on arena_seen for all to anon using (true) with check (true);
 create policy household on jokers for all to anon using (true) with check (true);
+create policy household on task_intervals for select to anon using (true);
 create policy household on chests for all to anon using (true) with check (true);
 create policy household on crafts for all to anon using (true) with check (true);
 create policy household on gear for all to anon using (true) with check (true);
@@ -332,6 +352,6 @@ create policy household on tower_runs for all to anon using (true) with check (t
 
 -- Neue Tabellen bekommen ab 30.10.2026 keinen API-Zugriff mehr automatisch, daher ausdrücklich.
 grant select, insert, update, delete on tasks, completions, oneoffs, picks, seen, news_seen, unlocks, eggs, streak_weeks, stamps, stamps_seen, expeditions, expeditions_seen, feedings, boss_fights, boss_fights_seen, arena_weeks, arena_fights, arena_brews, arena_seen, jokers, chests, crafts, gear, battles, tower_runs to anon;
-grant select on task_last_done, monster_xp, monster_stats to anon;
+grant select on task_last_done, monster_xp, monster_stats, task_intervals to anon;
 
 alter publication supabase_realtime add table tasks, completions, oneoffs, picks, seen, unlocks, eggs, stamps, expeditions, feedings, boss_fights, arena_weeks, arena_fights, arena_brews, jokers, chests, crafts, gear, tower_runs;

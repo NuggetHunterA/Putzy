@@ -24,6 +24,15 @@ describe('Streak', () => {
     expect(weekDays('2026-10-12', '2026-10-25', [], [standing]).every((d) => !d)).toBe(true)
   })
 
+  it('rechnet frühere Tage mit dem Intervall, das damals galt', () => {
+    // Wöchentlich, am So erledigt. Am Do auf alle 3 Tage gestellt: Mi bleibt geschafft, ab Do gilt 3.
+    const tasks = [task('a', 3, '2026-10-18')]
+    const list = [done('a', '2026-10-18')]
+    const past = [{ task_id: 'a', until: '2026-10-22', interval_days: 7 }]
+    expect(weekDays(week, '2026-10-22', tasks, list)).toEqual([true, true, false, false, false, false, false])
+    expect(weekDays(week, '2026-10-22', tasks, list, [], past)).toEqual([true, true, true, false, false, false, false])
+  })
+
   it('gibt die längste Streak der Woche als Punkte und zählt heute erst, wenn geschafft', () => {
     expect(longest([true, true, false, true, true, true, false])).toBe(3)
     expect(longest([false, false, false, false, false, false, false])).toBe(0)
