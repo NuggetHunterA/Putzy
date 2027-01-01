@@ -258,7 +258,7 @@ function StreakBadge({ snap, now, points }: { snap: Snapshot; now: Date; points:
   const [open, setOpen] = useState(false)
   const today = dayString(now)
   const todayIndex = (now.getDay() + 6) % 7
-  const days = weekDays(weekStart(now), today, snap.tasks, snap.done, snap.jokers)
+  const days = weekDays(weekStart(now), today, snap.tasks, snap.done, snap.jokers, snap.pastIntervals)
   const streak = current(days, todayIndex)
   // Hüpfer, wenn die Zahl steigt (heute geschafft), nicht beim Öffnen der App.
   const [hop, setHop] = useState(0)

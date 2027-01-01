@@ -16,7 +16,7 @@ import { longest, weekDays, weekPoints } from './streak'
 export type Earned = { id: string; earned_at: string; person: Person | null; xp: number; monsters: string[]; label: string | null }
 
 // Alles, was die Bedingungen brauchen.
-export type Facts = Pick<Snapshot, 'done' | 'tasks' | 'monsterXp' | 'unlocks' | 'eggs' | 'streakWeeks' | 'bossFights' | 'arenaWeeks' | 'arenaFights' | 'jokers'> & { today: string; week: string }
+export type Facts = Pick<Snapshot, 'done' | 'tasks' | 'monsterXp' | 'unlocks' | 'eggs' | 'streakWeeks' | 'bossFights' | 'arenaWeeks' | 'arenaFights' | 'jokers' | 'pastIntervals'> & { today: string; week: string }
 
 export type Icon = 'pfeil' | 'geheim' | 'topf' | 'haus' | 'schwamm' | 'ei' | 'nest' | 'klemmbrett' | 'krone' | 'schwert' | 'pokal' | MonsterElement
 
@@ -66,8 +66,8 @@ function standingDays(done: Done[]) {
 
 // Wochen mit 7 Punkten: abgeschlossene und die laufende, sobald sie sieben geschaffte Tage hat.
 function perfectWeeks(f: Facts) {
-  const past = weekPoints(f.week, f.streakWeeks, f.tasks, f.done, f.jokers).filter((w) => w.points === 7).length
-  return past + (longest(weekDays(f.week, f.today, f.tasks, f.done, f.jokers)) === 7 ? 1 : 0)
+  const past = weekPoints(f.week, f.streakWeeks, f.tasks, f.done, f.jokers, f.pastIntervals).filter((w) => w.points === 7).length
+  return past + (longest(weekDays(f.week, f.today, f.tasks, f.done, f.jokers, f.pastIntervals)) === 7 ? 1 : 0)
 }
 
 const milestone = (s: Omit<Stamp, 'group'>): Stamp => ({ ...s, group: 'Meilensteine' })

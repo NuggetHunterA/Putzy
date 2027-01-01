@@ -344,18 +344,18 @@ export default function App() {
   }, [eggScene, person, intro, secret, eggShown, evo, legend, cel, attacking, homeShown, departure, fightShown, arenaShown, battleShown, chestShown, refresh])
 
   // Streak-Punkte abgeschlossener Wochen, die noch nicht gespeichert sind, festhalten. Einmal pro Woche je Start.
-  const points = snap ? weekPoints(week, snap.streakWeeks, snap.tasks, snap.done, snap.jokers) : []
+  const points = snap ? weekPoints(week, snap.streakWeeks, snap.tasks, snap.done, snap.jokers, snap.pastIntervals) : []
   const weeksSaved = useRef<string | null>(null)
   useEffect(() => {
     if (!loaded || weeksSaved.current === week) return
-    const unsaved = weekPoints(week, loaded.streakWeeks, loaded.tasks, loaded.done, loaded.jokers).filter((w) => !loaded.streakWeeks.some((s) => s.week_start === w.week_start))
+    const unsaved = weekPoints(week, loaded.streakWeeks, loaded.tasks, loaded.done, loaded.jokers, loaded.pastIntervals).filter((w) => !loaded.streakWeeks.some((s) => s.week_start === w.week_start))
     if (unsaved.length === 0) return
     weeksSaved.current = week
     saveWeeks(unsaved).catch(() => setError('Das hat nicht geklappt. Ich lade neu.')).finally(refresh)
   }, [loaded, week, refresh])
 
   // Stempel: Ist eine Bedingung erfüllt, wird der Stempel samt Bonus gespeichert. Pro Stempel nur ein Versuch je Start.
-  const facts: Facts | null = snap && { done: snap.done, tasks: snap.tasks, monsterXp: snap.monsterXp, unlocks: snap.unlocks, eggs: snap.eggs, streakWeeks: snap.streakWeeks, bossFights: snap.bossFights, arenaWeeks: snap.arenaWeeks, arenaFights: snap.arenaFights, jokers: snap.jokers, today, week }
+  const facts: Facts | null = snap && { done: snap.done, tasks: snap.tasks, monsterXp: snap.monsterXp, unlocks: snap.unlocks, eggs: snap.eggs, streakWeeks: snap.streakWeeks, bossFights: snap.bossFights, arenaWeeks: snap.arenaWeeks, arenaFights: snap.arenaFights, jokers: snap.jokers, pastIntervals: snap.pastIntervals, today, week }
   const earnable = facts && loaded ? newStamps(facts, loaded.stamps) : []
   const earnableKey = earnable.map((e) => e.id).join()
   const stampTried = useRef(new Set<string>())
@@ -465,7 +465,7 @@ export default function App() {
 
   // Arena der Woche: Stand aus Erledigungen, Expeditionen und Früchten.
   const arenaWeek = today >= ARENA_START ? snap.arenaWeeks.find((w) => w.week_start === week) : undefined
-  const arenaCtx: Ctx | undefined = arenaWeek && { week: arenaWeek, now, tasks: snap.tasks, done: snap.done, jokers: snap.jokers, expeditions: snap.expeditions, feedings: snap.feedings, monsterXp: snap.monsterXp }
+  const arenaCtx: Ctx | undefined = arenaWeek && { week: arenaWeek, now, tasks: snap.tasks, done: snap.done, jokers: snap.jokers, pastIntervals: snap.pastIntervals, expeditions: snap.expeditions, feedings: snap.feedings, monsterXp: snap.monsterXp }
   const arena = arenaCtx && weekState(arenaCtx, snap.arenaBrews)
   const myArenaFight = arenaWeek && snap.arenaFights.find((f) => f.week_start === week && f.person === person)
 
@@ -757,15 +757,22 @@ export default function App() {
     setAttacking(false)
   }
 
+  // Wie der Trigger remember_interval: Das alte Intervall gilt bis gestern, damit die Streak bis zum Neuladen stimmt.
+  const pastIntervals = (task: Task, days: number) => {
+    const old = snap.tasks.find((t) => t.id === task.id)
+    if (!old || old.interval_days === days || snap.pastIntervals.some((p) => p.task_id === task.id && p.until === today)) return snap.pastIntervals
+    return [...snap.pastIntervals, { task_id: task.id, until: today, interval_days: old.interval_days }]
+  }
+
   const onInterval = (task: Task, days: number) => {
-    setSnap({ ...snap, tasks: snap.tasks.map((t) => (t.id === task.id ? { ...t, interval_days: days } : t)) })
+    setSnap({ ...snap, tasks: snap.tasks.map((t) => (t.id === task.id ? { ...t, interval_days: days } : t)), pastIntervals: pastIntervals(task, days) })
     run(saveInterval(task.id, days))
   }
 
   const onSaveTask = (task: Task) => {
     const known = snap.tasks.some((t) => t.id === task.id)
     const tasks = known ? snap.tasks.map((t) => (t.id === task.id ? task : t)) : [...snap.tasks, task]
-    setSnap({ ...snap, tasks: tasks.sort((a, b) => a.sort - b.sort) })
+    setSnap({ ...snap, tasks: tasks.sort((a, b) => a.sort - b.sort), pastIntervals: pastIntervals(task, task.interval_days) })
     run(saveTask(task))
   }
 

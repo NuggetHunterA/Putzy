@@ -12,7 +12,7 @@ import { ITEMS_ON } from './features'
 import type { Chest, Craft, Gear } from './items'
 import type { Earned } from './stamps'
 import type { TowerRun } from './tower'
-import type { StreakWeek } from './streak'
+import type { PastInterval, StreakWeek } from './streak'
 
 export type Task = {
   id: string
@@ -69,6 +69,8 @@ export type Snapshot = {
   arenaBrews: Brew[]
   arenaSeen: { person: Person; ref: string }[]
   jokers: JokerUse[]
+  // Frühere Intervalle der Aufgaben für die Streak (src/streak.ts).
+  pastIntervals: PastInterval[]
   // Items (src/items.ts) und Schmutz-Turm (src/tower.ts); leer, solange der Feature-Schalter aus ist.
   chests: Chest[]
   crafts: Craft[]
@@ -114,7 +116,7 @@ function check<T>({ data, error }: { data: T | null; error: unknown }) {
 
 // prev: zuletzt geladene Erledigungen in kurz (src/App.tsx), aus denen nur die letzten Tage erneuert werden.
 export async function load(todayStart: Date, week: string, prev: Done[] | null): Promise<Snapshot> {
-  const [tasks, last, xp, today, picks, seen, stats, news, oneoffs, oneoffsDone, unlocks, eggs, streakWeeks, stamps, stampsSeen, expeditions, expeditionsSeen, feedings, bossFights, bossFightsSeen, arenaWeeks, arenaFights, arenaBrews, arenaSeen, jokers, loadedDone, items] = await Promise.all([
+  const [tasks, last, xp, today, picks, seen, stats, news, oneoffs, oneoffsDone, unlocks, eggs, streakWeeks, stamps, stampsSeen, expeditions, expeditionsSeen, feedings, bossFights, bossFightsSeen, arenaWeeks, arenaFights, arenaBrews, arenaSeen, jokers, pastIntervals, loadedDone, items] = await Promise.all([
     db().from('tasks').select('*').order('sort'),
     db().from('task_last_done').select('*'),
     db().from('monster_xp').select('*'),
@@ -140,6 +142,7 @@ export async function load(todayStart: Date, week: string, prev: Done[] | null):
     all<Brew>((a, b) => db().from('arena_brews').select('*').order('week_start').range(a, b)),
     all<{ person: Person; ref: string }>((a, b) => db().from('arena_seen').select('person, ref').order('person').order('ref').range(a, b)),
     all<JokerUse>((a, b) => db().from('jokers').select('*').order('used_at').order('id').range(a, b)),
+    all<PastInterval>((a, b) => db().from('task_intervals').select('*').order('task_id').order('until').range(a, b)),
     loadDone(todayStart, prev),
     ITEMS_ON ? loadItems() : { chests: [], crafts: [], gear: [], towerRuns: [] },
   ])
@@ -179,6 +182,7 @@ export async function load(todayStart: Date, week: string, prev: Done[] | null):
     arenaBrews,
     arenaSeen,
     jokers,
+    pastIntervals,
     ...items,
   }
 }

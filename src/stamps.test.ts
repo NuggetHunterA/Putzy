@@ -9,7 +9,7 @@ const task = { id: 'katzenklo', room: 'Ganzes Haus', name: 'Katzenklo leeren', e
 const done = (over: Partial<Done> = {}, day = 1): Done => ({
   monster: '5', task_id: null, standing: null, oneoff: null, person: 'adrian', xp: 10, done_at: `2026-10-${String(day).padStart(2, '0')}T18:00:00`, ...over,
 })
-const facts = (over: Partial<Facts> = {}): Facts => ({ done: [], tasks: [task], monsterXp: {}, unlocks: {}, eggs: [], streakWeeks: [], bossFights: [], arenaWeeks: [], arenaFights: [], jokers: [], today: '2026-10-18', week: '2026-10-12', ...over })
+const facts = (over: Partial<Facts> = {}): Facts => ({ done: [], tasks: [task], monsterXp: {}, unlocks: {}, eggs: [], streakWeeks: [], bossFights: [], arenaWeeks: [], arenaFights: [], jokers: [], pastIntervals: [], today: '2026-10-18', week: '2026-10-12', ...over })
 const ids = (f: Facts, earned: Earned[] = []) => newStamps(f, earned).map((s) => s.id)
 const stamp = (id: string) => FIXED.find((s) => s.id === id)!
 const egg = (monster: string, over: Partial<Egg> = {}): Egg => ({ monster, found_at: '2026-10-01T10:00:00Z', found_by: null, found_task: null, hatched_at: null, hatched_by: null, ...over })

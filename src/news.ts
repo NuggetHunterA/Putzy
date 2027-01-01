@@ -48,6 +48,7 @@ export const NEWS: News[] = [
   { id: 43, title: 'Bessere Truhen im Turm', text: 'Der erste Sieg auf einer Etage bringt jetzt bis Etage 15 eine kleine, bis 35 eine große und ab 36 eine Elite-Truhe (früher Wächter-Truhe). Wächter geben zusätzlich eine Elite-Truhe, Wiederholungen immer nur eine kleine Truhe.' },
   { id: 44, title: 'Ausrüstung im großen Blatt', text: 'Im Turm und in der Arena öffnet sich die Ausrüstung jetzt fast bildschirmfüllend, mit den Werten gleich offen. Über die kleinen Bilder oben wechselt ihr direkt zum nächsten Monster im Team.' },
   { id: 45, title: 'Turm auch mit Expeditions-Monstern', text: 'Im Schmutz-Turm dürfen jetzt auch Monster mitkämpfen, die gerade auf Expedition sind. Die Expedition läuft dabei ganz normal weiter.' },
+  { id: 46, title: 'Intervall ändern ohne Streak-Bruch', text: 'Stellt ihr das Intervall einer Aufgabe um, gilt das neue erst ab dem Tag der Änderung. Frühere Tage der Woche bleiben so, wie sie waren, und die Streak reißt nicht mehr rückwirkend.' },
 ]
 
 export const LATEST_NEWS = Math.max(0, ...NEWS.map((n) => n.id))

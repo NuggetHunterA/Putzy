@@ -2,13 +2,20 @@
 // Ständige und einmalige Aufgaben zählen nicht. Die Tage werden aus den Erledigungen nachgerechnet, damit auch
 // ein Tag ohne fällige Aufgabe zählt, an dem niemand die App öffnet. Montags beginnt die Streak wieder bei 0,
 // die längste Streak der Vorwoche gibt Punkte (0 bis 7) für das gemeinsame Konto. Ein Joker (arena.ts) schiebt
-// die Fälligkeit einer Aufgabe um einen Tag.
+// die Fälligkeit einer Aufgabe um einen Tag. Ein geändertes Intervall gilt erst ab dem Tag der Änderung.
 import type { JokerUse } from './arena'
 import type { Done, Task } from './db'
 import { dayString, daysUntilDue } from './game'
 
 // Erster Tag, der zählt: der Montag nach dem Start des Features.
 export const STREAK_START = '2026-10-19'
+
+// Früheres Intervall einer Aufgabe, gültig bis vor until (Tabelle task_intervals).
+export type PastInterval = { task_id: string; until: string; interval_days: number }
+
+// Intervall, das an diesem Tag galt: das erste frühere, das erst danach endete, sonst das heutige.
+const intervalOn = (t: Task, day: string, past: PastInterval[]) =>
+  past.filter((p) => p.task_id === t.id && p.until > day).sort((a, b) => (a.until < b.until ? -1 : 1))[0]?.interval_days ?? t.interval_days
 
 // Gespeicherte Punkte einer abgeschlossenen Woche (Tabelle streak_weeks).
 export type StreakWeek = { week_start: string; points: number }
@@ -32,7 +39,7 @@ function doneDays(done: Done[]) {
 }
 
 // Für jeden Tag der Woche (Mo bis So): geschafft oder nicht. Tage nach heute und vor dem Start zählen nicht.
-export function weekDays(week: string, today: string, tasks: Task[], done: Done[], jokers: JokerUse[] = []) {
+export function weekDays(week: string, today: string, tasks: Task[], done: Done[], jokers: JokerUse[] = [], past: PastInterval[] = []) {
   const days = doneDays(done)
   return [0, 1, 2, 3, 4, 5, 6].map((i) => {
     const day = addDays(week, i)
@@ -40,7 +47,7 @@ export function weekDays(week: string, today: string, tasks: Task[], done: Done[
     return tasks.every((t) => {
       const last = days.get(t.id)?.findLast((d) => d <= day)
       const joker = jokers.some((j) => j.task_id === t.id && j.anchor === (last ?? t.first_due)) ? 1 : 0
-      return daysUntilDue(last ? date(last) : null, t.interval_days, date(day), t.first_due) + joker > 0
+      return daysUntilDue(last ? date(last) : null, intervalOn(t, day, past), date(day), t.first_due) + joker > 0
     })
   })
 }
@@ -63,6 +70,6 @@ export function pastWeeks(week: string) {
 }
 
 // Punkte aller abgeschlossenen Wochen: gespeichert oder, falls noch nicht gespeichert, nachgerechnet.
-export function weekPoints(week: string, saved: StreakWeek[], tasks: Task[], done: Done[], jokers: JokerUse[] = []) {
-  return pastWeeks(week).map((w) => saved.find((s) => s.week_start === w) ?? { week_start: w, points: longest(weekDays(w, addDays(w, 6), tasks, done, jokers)) })
+export function weekPoints(week: string, saved: StreakWeek[], tasks: Task[], done: Done[], jokers: JokerUse[] = [], past: PastInterval[] = []) {
+  return pastWeeks(week).map((w) => saved.find((s) => s.week_start === w) ?? { week_start: w, points: longest(weekDays(w, addDays(w, 6), tasks, done, jokers, past)) })
 }
